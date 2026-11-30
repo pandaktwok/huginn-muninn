@@ -1,8 +1,6 @@
-# Stack de produção/homologação usando SQLite (mesmo banco do schema.prisma).
-# Antes de subir, crie um arquivo .env na raiz com:
-#   JWT_SECRET=<string aleatória com 32+ caracteres>   (ex.: openssl rand -hex 32)
-#   INITIAL_ADMIN_PASSWORD=<senha inicial do administrador>
-#   NEXT_PUBLIC_API_URL=https://seu-dominio/api        (opcional)
+# Huginn & Muninn em produção: API (backend) e telas (frontend). A entrada é feita pelo Janus.
+# Antes de subir, copie .env.example para .env e preencha. Sem as variáveis obrigatórias o
+# "docker compose up" para antes de tocar nos contêineres que já estão no ar.
 services:
   backend:
     build:
@@ -17,12 +15,15 @@ services:
       NODE_ENV: production
       DATABASE_URL: file:/app/data/prod.db
       JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no arquivo .env (32+ caracteres)}
-      INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+      JANUS_SHARED_SECRET: ${JANUS_SHARED_SECRET:?Defina JANUS_SHARED_SECRET no .env, com o mesmo valor do Janus}
+      JANUS_URL: ${JANUS_URL:?Defina JANUS_URL no .env com o endereco do Janus}
+      FRONTEND_URL: ${FRONTEND_URL:?Defina FRONTEND_URL no .env com o endereco das telas}
       GOOGLE_DRIVE_CREDENTIALS_PATH: /app/config/credentials.json
       GOOGLE_DRIVE_PARENT_FOLDER_ID: ${GOOGLE_DRIVE_PARENT_FOLDER_ID:-}
     volumes:
       - ./backend/config:/app/config
       - ./backend/uploads:/app/uploads
+      # um banco por projeto, em /app/data/projects/<projeto>/app.db
       - sqlite_data:/app/data
 
   frontend:
@@ -30,7 +31,8 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000/api}
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?Defina NEXT_PUBLIC_API_URL no .env, como https://api.exemplo.org/api}
+        NEXT_PUBLIC_JANUS_URL: ${JANUS_URL:?Defina JANUS_URL no .env com o endereco do Janus}
     container_name: cultural_app_frontend
     restart: always
     ports:
