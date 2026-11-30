@@ -62,7 +62,7 @@ Copie `.env.example` para `.env` e preencha:
 docker compose up -d --build
 ```
 
-A API usa a porta 4000 e as telas a 3000. Publique as duas com HTTPS.
+A API usa a porta 4000 e as telas a 3000, abertas só dentro do servidor. Publique as duas com HTTPS pelo servidor web dele (para abrir direto na rede, defina `BIND_IP=0.0.0.0`).
 
 ## Desenvolvimento
 
