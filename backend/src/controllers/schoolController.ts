@@ -18,7 +18,7 @@ export const createSchool = async (req: AuthRequest, res: Response) => {
   const { name, boardName, directorName, phone, email, address, logoUrl } = req.body;
 
   if (!name) {
-    return res.status(400).json({ error: 'Nome da escola é obrigatório' });
+    return res.status(400).json({ error: 'Nome do local é obrigatório' });
   }
 
   try {
@@ -42,7 +42,7 @@ export const createSchool = async (req: AuthRequest, res: Response) => {
     return res.status(201).json(school);
   } catch (error) {
     console.error('Error creating school:', error);
-    return res.status(500).json({ error: 'Erro ao cadastrar escola' });
+    return res.status(500).json({ error: 'Erro ao cadastrar local' });
   }
 };
 
@@ -94,7 +94,7 @@ export const getSchools = async (req: AuthRequest, res: Response) => {
     return res.json(schools);
   } catch (error) {
     console.error('Error fetching schools:', error);
-    return res.status(500).json({ error: 'Erro ao buscar escolas' });
+    return res.status(500).json({ error: 'Erro ao buscar locais' });
   }
 };
 
@@ -124,7 +124,7 @@ export const updateSchool = async (req: AuthRequest, res: Response) => {
     return res.json(school);
   } catch (error) {
     console.error('Error updating school:', error);
-    return res.status(500).json({ error: 'Erro ao atualizar escola' });
+    return res.status(500).json({ error: 'Erro ao atualizar local' });
   }
 };
 
@@ -142,7 +142,7 @@ export const getSchoolImpact = async (req: AuthRequest, res: Response) => {
     ]);
     return res.json({ students, sessions, reports, rehearsals, events, teachers });
   } catch (error) {
-    return res.status(500).json({ error: 'Erro ao consultar dados da escola' });
+    return res.status(500).json({ error: 'Erro ao consultar dados do local' });
   }
 };
 
@@ -153,10 +153,10 @@ export const deleteSchool = async (req: AuthRequest, res: Response) => {
     await prisma.school.delete({
       where: { id },
     });
-    return res.json({ message: 'Escola excluída com sucesso!' });
+    return res.json({ message: 'Local excluído com sucesso!' });
   } catch (error) {
     console.error('Error deleting school:', error);
-    return res.status(500).json({ error: 'Erro ao excluir escola' });
+    return res.status(500).json({ error: 'Erro ao excluir local' });
   }
 };
 
@@ -173,7 +173,7 @@ export const endVisit = async (req: AuthRequest, res: Response) => {
     return res.json({ message: 'Visita encerrada com sucesso', school: updated });
   } catch (error) {
     console.error('Error ending visit:', error);
-    return res.status(500).json({ error: 'Erro ao encerrar visita da escola' });
+    return res.status(500).json({ error: 'Erro ao encerrar visita do local' });
   }
 };
 
@@ -218,7 +218,7 @@ export const getSchoolDetails = async (req: AuthRequest, res: Response) => {
     });
 
     if (!school) {
-      return res.status(404).json({ error: 'Escola não encontrada' });
+      return res.status(404).json({ error: 'Local não encontrado' });
     }
 
     // Calculate Donut Chart stats
@@ -278,7 +278,7 @@ export const getSchoolDetails = async (req: AuthRequest, res: Response) => {
     });
   } catch (error) {
     console.error('Error fetching school details:', error);
-    return res.status(500).json({ error: 'Erro ao carregar detalhes da escola' });
+    return res.status(500).json({ error: 'Erro ao carregar detalhes do local' });
   }
 };
 

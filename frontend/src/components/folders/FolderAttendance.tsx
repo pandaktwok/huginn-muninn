@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Watermark } from '../common/Watermark';
 import { UserCheck, UserPlus, CheckCircle2, UserX, Play, AlertTriangle, Clock, Camera, Minus, Plus, Check, X, Loader2 } from 'lucide-react';
 import { api, isOnline } from '../../lib/api';
 import { db } from '../../lib/db';
@@ -371,7 +372,8 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
 
             {activeStudents.length === 0 ? (
               <div className="text-center py-8 text-gray-400 bg-gray-50 rounded-2xl border border-dashed text-sm font-bold">
-                Nenhum aluno ativo nesta escola.
+                Nenhum aluno ativo neste local.
+                <Watermark className="h-32 mt-4" />
               </div>
             ) : (
               <div className="space-y-2.5">

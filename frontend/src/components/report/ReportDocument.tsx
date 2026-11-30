@@ -424,7 +424,7 @@ export const ReportDocument = React.forwardRef<HTMLDivElement, ReportDocumentPro
             <div className="border-b border-gray-900 h-10" />
             <p className="text-[11px] font-black mt-1.5">{p.instructorName}</p>
             {p.instructorCpf && <p className="text-[9.5px] text-gray-600">CPF: {p.instructorCpf}</p>}
-            <p className="text-[9.5px] font-bold uppercase text-gray-500">Professor / Instrutor do projeto</p>
+            <p className="text-[9.5px] font-bold uppercase text-gray-500">Colaborador / Instrutor do projeto</p>
           </div>
           <div>
             <div className="border-b border-gray-900 h-10" />

@@ -2,18 +2,16 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Sociedade Cultural Cruzeiro do Sul - Gestão Cultural',
-  description: 'Sistema de Gestão de Projetos Culturais e Prestação de Contas - Sociedade Cultural Cruzeiro do Sul',
+  title: 'Huginn & Muninn',
+  description: 'Registro em campo e gestão dos colaboradores',
   manifest: '/manifest.json',
-  themeColor: '#1E1E24',
+  themeColor: '#020613',
   icons: {
     icon: [
-      { url: '/favicon.ico' },
-      { url: '/logo.png', type: 'image/png' },
-      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/brand/muninn/favicon.ico' },
+      { url: '/brand/muninn/favicon.svg', type: 'image/svg+xml' },
     ],
-    shortcut: '/favicon.ico',
-    apple: '/icon-512.png',
+    apple: '/brand/muninn/apple-touch-icon.png',
   },
   viewport: 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no',
 };
@@ -24,12 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
-      <head>
-        <link rel="icon" href="/favicon.ico" sizes="any" />
-        <link rel="icon" href="/logo.png" type="image/png" />
-        <link rel="apple-touch-icon" href="/icon-512.png" />
-      </head>
+    <html lang="pt-BR" data-brand="muninn" suppressHydrationWarning>
       <body className="bg-bgLight text-charcoal antialiased selection:bg-accentPeach/30">
         {children}
       </body>

@@ -21,10 +21,7 @@ import { api, isOnline, API_ORIGIN } from '../../lib/api';
 import { ReportWizard } from '../report/ReportWizard';
 import { buildAttendanceSummary, isInMonth, monthLabel, toMonthYear } from '../../lib/reportStats';
 
-// Mínimo de ensaios com foto para liberar o relatório. Em teste fica em 0 (sem bloqueio);
-// para voltar a exigir 4, defina NEXT_PUBLIC_MIN_REHEARSALS=4 no frontend/.env.local.
 const daysLeftInMonthFrom = (now: Date) => new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
-const MIN_REHEARSALS_TO_ISSUE = parseInt(process.env.NEXT_PUBLIC_MIN_REHEARSALS ?? '0', 10) || 0;
 
 interface FolderMonthlyReportProps {
   schoolId: string;
@@ -49,7 +46,13 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
   const [currentStep, setCurrentStep] = useState(1);
 
   // Administrative / Metadata States
-  const [projectTitle, setProjectTitle] = useState('Projeto Cultural & Arte nas Escolas');
+  const [projectTitle, setProjectTitle] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('cultural_project') || '{}').name || '';
+    } catch {
+      return '';
+    }
+  });
   const [grantorName, setGrantorName] = useState('Secretaria de Estado da Cultura');
   const [fundingAgreementNo, setFundingAgreementNo] = useState('Termo de Fomento nº 042/2026');
   const [responsibleName, setResponsibleName] = useState('Coordenação Geral de Projetos');
@@ -268,7 +271,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
     let impact = impactIndicators.trim();
     if (!impact) {
       if (isSilentAutoFill) {
-        impact = 'Avanço na disciplina, postura e engajamento da comunidade escolar.';
+        impact = 'Avanço na disciplina, postura e engajamento da comunidade.';
         setImpactIndicators(impact);
       } else {
         alert('Campo Obrigatório: Responda os indicadores de resultado na Seção 3.');
@@ -315,6 +318,11 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
     }
     return true;
   };
+
+  // O relatório do mês libera com a primeira visita (chamada ou foto de ensaio).
+  // Sem internet não há como conferir, então não bloqueia.
+  const reportLocked =
+    isOnline() && rehearsalPhotos.length === 0 && !attendanceSessions.some((s) => isInMonth(s.date, monthYear));
 
   const handleNextStep = () => {
     if (currentStep === 1) {
@@ -628,8 +636,8 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
     [attendanceSessions, studentsList, monthYear]
   );
 
-  const schoolNameFormatted = schoolData?.name || 'Escola Parceira';
-  const instructorNameFormatted = teacherData?.name || 'Professor Instrutor';
+  const schoolNameFormatted = schoolData?.name || 'Local Parceiro';
+  const instructorNameFormatted = teacherData?.name || 'Colaborador';
   const directorNameFormatted = schoolData?.boardName || 'Diretoria de Ensino';
 
   const selectedRehearsalList = rehearsalPhotos.filter((p) => selectedRehearsalIds.includes(p.id));
@@ -729,14 +737,14 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
 
       {/* INITIAL BANNER & ACTION TO OPEN WIZARD */}
       {!isWizardOpen ? (
-        <div className="bento-card p-4 sm:p-6 bg-gradient-to-br from-amber-50/90 to-amber-100/50 border border-amber-200/80 space-y-6 shadow-xl">
+        <div className="bento-card p-4 sm:p-6 bg-gradient-to-br from-indigo-50/90 to-indigo-100/50 border border-indigo-200/80 space-y-6 shadow-xl">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-2xl bg-amber-500 text-black flex items-center justify-center font-extrabold shadow-lg shrink-0">
+              <div className="w-14 h-14 rounded-2xl bg-indigo-500 text-black flex items-center justify-center font-extrabold shadow-lg shrink-0">
                 <FileText size={28} />
               </div>
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-widest text-amber-800">
+                <span className="text-[11px] font-extrabold uppercase tracking-widest text-indigo-800">
                   Prestação de contas
                 </span>
                 <h3 className="text-xl sm:text-2xl font-black text-gray-900 tracking-tight leading-tight">
@@ -757,7 +765,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
                   if (y && m) setMonthYear(`${m}_${y}`);
                 }}
                 aria-label="Mês de referência"
-                className="h-11 px-4 rounded-full border border-amber-300 bg-white text-sm font-extrabold text-amber-950 focus:ring-2 focus:ring-amber-400 focus:outline-none"
+                className="h-11 px-4 rounded-full border border-indigo-300 bg-white text-sm font-extrabold text-indigo-950 focus:ring-2 focus:ring-indigo-400 focus:outline-none"
               />
               <span
                 className={`px-3 py-2 rounded-full text-xs font-extrabold tracking-wide ${
@@ -765,7 +773,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
                     ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
                     : reportStatus === 'REVISION_REQUESTED'
                     ? 'bg-rose-100 text-rose-800 border border-rose-300 animate-pulse'
-                    : 'bg-amber-200/80 text-amber-900 border border-amber-300'
+                    : 'bg-indigo-200/80 text-indigo-900 border border-indigo-300'
                 }`}
               >
                 {reportStatus === 'SUBMITTED'
@@ -778,22 +786,22 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           </div>
 
           {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-amber-200/60">
-            <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-indigo-200/60">
+            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Ensaios no Mês</span>
               <span className="text-lg font-black text-gray-900">{rehearsalPhotos.length}</span>
             </div>
-            <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-center">
+            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Eventos no Mês</span>
               <span className="text-lg font-black text-gray-900">{eventSessions.length}</span>
             </div>
-            <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-center">
+            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Fotos Selecionadas</span>
-              <span className="text-lg font-black text-amber-700">
+              <span className="text-lg font-black text-indigo-700">
                 {selectedRehearsalIds.length + selectedEventPhotoIds.length}
               </span>
             </div>
-            <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-center">
+            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Presenças / Faltas</span>
               <span className="text-lg font-black text-gray-900">
                 <span className="text-emerald-700">{summary.totalPresences}</span>
@@ -801,46 +809,48 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
                 <span className="text-rose-700">{summary.totalAbsences}</span>
               </span>
             </div>
-            <div className="p-3 bg-white/80 rounded-xl border border-amber-200 text-center">
-              <span className="text-[10px] font-bold text-gray-500 block uppercase">Escola Principal</span>
+            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
+              <span className="text-[10px] font-bold text-gray-500 block uppercase">Local Principal</span>
               <span className="text-xs font-black text-gray-900 truncate block">{schoolNameFormatted}</span>
             </div>
           </div>
 
           {/* Primary Action Buttons */}
           <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            {rehearsalPhotos.length < MIN_REHEARSALS_TO_ISSUE ? (
+            {reportLocked ? (
               <div className="w-full p-4 bg-amber-100/90 border border-amber-300 rounded-2xl flex items-center gap-3 text-amber-950">
                 <AlertTriangle className="text-amber-700 shrink-0" size={20} />
                 <div className="text-xs font-medium">
-                  <span className="font-extrabold block">🔒 Emissão Bloqueada:</span>
-                  É necessário registrar no mínimo <strong>{MIN_REHEARSALS_TO_ISSUE} atendimentos/ensaios</strong> na unidade para liberar o relatório. (Atuais: <strong>{rehearsalPhotos.length}/{MIN_REHEARSALS_TO_ISSUE}</strong>)
+                  <span className="font-extrabold block">🔒 Relatório bloqueado</span>
+                  Registre ao menos <strong>uma visita</strong> neste mês (chamada ou foto de ensaio) para liberar o relatório.
                 </div>
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setIsWizardOpen(true)}
-                className="w-full sm:w-auto min-h-[60px] px-8 rounded-full font-black text-base bg-charcoal text-white active:bg-black transition shadow-xl flex items-center justify-center gap-3 group active:scale-95 cursor-pointer"
-              >
-                <Play size={18} fill="white" className="group-hover:scale-110 transition" />
-                Preencher o relatório
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => setIsWizardOpen(true)}
+                  className="w-full sm:w-auto min-h-[60px] px-8 rounded-full font-black text-base bg-charcoal text-white active:bg-black transition shadow-xl flex items-center justify-center gap-3 group active:scale-95 cursor-pointer"
+                >
+                  <Play size={18} fill="white" className="group-hover:scale-110 transition" />
+                  Preencher o relatório
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleExportPDF}
+                  disabled={pdfGenerating}
+                  className="w-full sm:w-auto min-h-[56px] px-6 rounded-full font-black text-sm bg-indigo-600 text-white active:bg-indigo-700 transition shadow-xl flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
+                >
+                  <Download size={18} className="group-hover:scale-110 transition" />
+                  {pdfGenerating ? 'Gerando PDF...' : 'Baixar PDF do mês'}
+                </button>
+
+                <p className="text-xs text-gray-500 font-medium">
+                  O PDF usa o que já estiver preenchido.
+                </p>
+              </>
             )}
-
-            <button
-              type="button"
-              onClick={handleExportPDF}
-              disabled={pdfGenerating}
-              className="w-full sm:w-auto min-h-[56px] px-6 rounded-full font-black text-sm bg-amber-400 text-black active:bg-amber-500 transition shadow-xl flex items-center justify-center gap-2 group active:scale-95 cursor-pointer"
-            >
-              <Download size={18} className="group-hover:scale-110 transition" />
-              {pdfGenerating ? 'Gerando PDF...' : 'Baixar PDF do mês'}
-            </button>
-
-            <p className="text-xs text-gray-500 font-medium">
-              O PDF usa o que já estiver preenchido.
-            </p>
           </div>
         </div>
       ) : (

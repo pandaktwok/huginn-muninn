@@ -19,7 +19,7 @@ export const createAttendanceSession = async (req: AuthRequest, res: Response) =
   const teacherId = req.user?.id;
 
   if (!date || !schoolId || !teacherId) {
-    return res.status(400).json({ error: 'Data, ID da escola e professor são obrigatórios' });
+    return res.status(400).json({ error: 'Data, ID do local e colaborador são obrigatórios' });
   }
 
   try {
@@ -76,7 +76,7 @@ export const addRehearsalPhotos = async (req: AuthRequest, res: Response) => {
   const teacherId = req.user?.id;
 
   if (!date || !schoolId || !teacherId || !Array.isArray(photoUrls) || photoUrls.length === 0) {
-    return res.status(400).json({ error: 'Data, escola e ao menos 1 foto são obrigatórios' });
+    return res.status(400).json({ error: 'Data, local e ao menos 1 foto são obrigatórios' });
   }
 
   try {
@@ -120,7 +120,7 @@ export const createEventSession = async (req: AuthRequest, res: Response) => {
     : (schoolId ? [schoolId] : []);
 
   if (!name || !date || targetSchoolIds.length === 0 || !teacherId) {
-    return res.status(400).json({ error: 'Nome do evento, data e ao menos uma escola são obrigatórios' });
+    return res.status(400).json({ error: 'Nome do evento, data e ao menos um local são obrigatórios' });
   }
 
   try {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Watermark } from '../common/Watermark';
 import { Calendar as CalendarIcon, Camera, Plus, CheckCircle2, AlertTriangle, List, MapPin } from 'lucide-react';
 import { compressPhoto } from '../../lib/imageUtils';
 import { api, isOnline } from '../../lib/api';
@@ -192,13 +193,14 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
         <InteractiveCalendar events={events} onAddPhoto={handleOpenAddPhoto} />
       ) : (
         <div className="space-y-3">
-          <h4 className="font-extrabold text-base text-gray-900">Eventos da escola ({events.length})</h4>
+          <h4 className="font-extrabold text-base text-gray-900">Eventos do local ({events.length})</h4>
 
           {events.length === 0 ? (
             <div className="text-center py-10 bg-gray-50 rounded-2xl border border-dashed text-gray-400 space-y-2">
               <CalendarIcon size={36} className="mx-auto text-gray-300" />
               <p className="text-sm font-bold text-gray-600">Nenhum evento ainda.</p>
               <p className="text-xs text-gray-400">Toque em &quot;Cadastrar evento&quot; para começar.</p>
+              <Watermark className="h-32" />
             </div>
           ) : (
             <div className="space-y-3">

@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { ENV } from '../config/env.js';
-import { prisma } from '../prismaClient.js';
+import { currentProject, prisma } from '../prismaClient.js';
 
 export interface AuthRequest extends Request {
   user?: {
@@ -26,15 +26,13 @@ export const authenticateToken = async (
 
   try {
     const decoded = jwt.verify(token, ENV.JWT_SECRET) as any;
+    // A sessão vale só para o projeto em que foi aberta.
+    if (decoded.project !== currentProject()) {
+      return res.status(403).json({ error: 'Sessão de outro projeto. Abra o aplicativo pela tela inicial.' });
+    }
     const user = await prisma.user.findUnique({
       where: { id: decoded.id },
-      select: {
-        id: true,
-        email: true,
-        role: true,
-        mustChangePassword: true,
-        isActive: true,
-      },
+      select: { id: true, email: true, isActive: true },
     });
 
     if (!user) {
@@ -44,9 +42,13 @@ export const authenticateToken = async (
       return res.status(403).json({ error: 'Acesso desativado' });
     }
 
+    // O papel vem da entrada escolhida no Janus (administração ou colaborador), não do cadastro:
+    // a mesma pessoa pode administrar o projeto e também atuar nele como colaboradora.
     req.user = {
-      ...user,
-      role: user.role as 'ADMIN' | 'TEACHER',
+      id: user.id,
+      email: user.email,
+      role: decoded.role === 'ADMIN' ? 'ADMIN' : 'TEACHER',
+      mustChangePassword: false,
     };
     next();
   } catch (err) {

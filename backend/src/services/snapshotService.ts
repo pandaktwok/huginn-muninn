@@ -1,10 +1,11 @@
 import fs from 'fs';
 import path from 'path';
-import { prisma } from '../prismaClient.js';
+import { prisma, currentProject, forEachProject, PROJECTS_DIR } from '../prismaClient.js';
 import { buildMonthStats, currentMonthYear, monthRange, statsToMarkdown, MonthStats } from './statsService.js';
 import { googleDriveService } from './googleDriveService.js';
 
-const DIR = process.env.SNAPSHOT_DIR || path.join(process.cwd(), 'data', 'snapshots');
+// Cada projeto guarda as suas cópias na própria pasta.
+const snapshotDir = () => path.join(PROJECTS_DIR, currentProject(), 'snapshots');
 
 /** Gera (ou atualiza) a cópia de segurança do mês: banco + arquivos .json/.md + Google Drive. */
 export async function generateSnapshot(monthYear: string) {
@@ -12,6 +13,7 @@ export async function generateSnapshot(monthYear: string) {
   const markdown = statsToMarkdown(stats);
   const payload = JSON.stringify(stats);
 
+  const DIR = snapshotDir();
   fs.mkdirSync(DIR, { recursive: true });
   fs.writeFileSync(path.join(DIR, `${monthYear}.json`), payload);
   fs.writeFileSync(path.join(DIR, `${monthYear}.md`), markdown);
@@ -72,8 +74,9 @@ export async function ensureSnapshots() {
 }
 
 export function startSnapshotScheduler() {
-  ensureSnapshots();
-  setInterval(ensureSnapshots, 60 * 60 * 1000); // confere a cada hora
+  const all = () => forEachProject(() => ensureSnapshots());
+  all();
+  setInterval(all, 60 * 60 * 1000); // confere a cada hora
 }
 
 export { monthRange };

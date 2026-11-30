@@ -67,7 +67,7 @@ export const ConfiguracoesDrive: React.FC = () => {
       <div className="bento-card p-5">
         <h3 className="text-xl font-extrabold text-gray-900">Google Drive</h3>
         <p className="text-xs text-gray-500 font-medium mt-1">
-          Todas as fotos (chamadas externas, ensaios e eventos) vão para o Drive, organizadas em <b>Escola / Mês</b> e <b>Eventos</b>. Os relatórios mensais também são copiados para a pasta <b>_Relatorios_Mensais</b>.
+          Todas as fotos (chamadas externas, ensaios e eventos) vão para o Drive, organizadas em <b>Local / Mês</b> e <b>Eventos</b>. Os relatórios mensais também são copiados para a pasta <b>_Relatorios_Mensais</b>.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
           {st.configured ? (

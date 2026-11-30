@@ -116,7 +116,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     {
       id: 1,
       title: 'Chamada e Frequência',
-      bgColor: '#3D8A7E',
+      bgColor: 'rgb(var(--marca-600))',
       textColor: '#FFFFFF',
       icon: <UserCheck size={22} />,
       isLocked: !isVisitStarted && !isCoolDown,
@@ -132,8 +132,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     {
       id: 2,
       title: 'Fotos de Ensaios',
-      bgColor: '#FFB074',
-      textColor: '#1E1E24',
+      bgColor: 'rgb(var(--marca-300))',
+      textColor: '#020613',
       icon: <Camera size={22} />,
       isLocked: !isVisitStarted && !isCoolDown,
       isCompleted: photosDone,
@@ -148,8 +148,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     {
       id: 3,
       title: 'Eventos e Apresentações',
-      bgColor: '#8F94FB',
-      textColor: '#FFFFFF',
+      bgColor: '#1B2943',
+      textColor: '#FDF9F1',
       icon: <Calendar size={22} />,
       isLocked: false,
       isCompleted: false,
@@ -158,8 +158,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     {
       id: 4,
       title: 'Relatório Mensal',
-      bgColor: '#FFD166',
-      textColor: '#1E1E24',
+      bgColor: '#DCE0E8',
+      textColor: '#020613',
       icon: <FileText size={22} />,
       isLocked: false,
       isCompleted: false,
@@ -183,7 +183,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
             onClick={onBackToSchools}
             className="min-h-[44px] text-sm font-extrabold px-4 rounded-full bg-gray-100 text-gray-700 active:bg-gray-200 transition flex items-center gap-1"
           >
-            ← Escolas
+            ← Locais
           </button>
           <span className="hidden sm:inline text-xs font-bold text-gray-500 uppercase tracking-wider">Contexto da Visita</span>
         </div>
@@ -256,7 +256,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
             <button
               type="button"
               onClick={handleStartVisitClick}
-              className="w-full sm:w-auto min-h-[56px] px-8 rounded-full bg-emerald-600 active:bg-emerald-700 text-white font-extrabold text-base flex items-center justify-center gap-2 shadow-lg transition active:scale-95 shrink-0"
+              className="w-full sm:w-auto min-h-[56px] px-8 rounded-full bg-charcoal font-extrabold text-base flex items-center justify-center gap-2 shadow-lg transition active:scale-95 shrink-0"
             >
               <Play size={18} fill="white" /> Iniciar visita
             </button>

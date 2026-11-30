@@ -172,7 +172,7 @@ export function statsToMarkdown(s: MonthStats): string {
 _Gerado automaticamente em ${new Date(s.generatedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}._
 
 ## Resumo da rede
-- Escolas: **${t.schools}**
+- Locais: **${t.schools}**
 - Alunos atendidos no mês: **${t.studentsAttended}** (meninos: ${t.boys} · meninas: ${t.girls})
 - Faixa etária: crianças (até 11): ${t.ageGroups.children} · adolescentes (12–17): ${t.ageGroups.teens} · 18+: ${t.ageGroups.others}
 - Chamadas realizadas: **${t.sessions}**
@@ -180,8 +180,8 @@ _Gerado automaticamente em ${new Date(s.generatedAt).toLocaleString('pt-BR', { t
 - Eventos: ${t.events} · Fotos de ensaio: ${t.rehearsalPhotos} · Fotos de eventos: ${t.eventPhotos}
 - Desistências no mês: ${t.dropoutsInMonth}
 
-## Por escola
-| Escola | Alunos | Meninos | Meninas | Chamadas | Presenças | Faltas | Frequência | Eventos | Desist. |
+## Por local
+| Local | Alunos | Meninos | Meninas | Chamadas | Presenças | Faltas | Frequência | Eventos | Desist. |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 ${s.schools.map(line).join('\n')}
 
@@ -190,7 +190,7 @@ ${s.schools.map(line).join('\n')}
 
 **Maior frequência:** ${byRate.map((r, i) => `${i + 1}. ${r.schoolName} (${r.attendanceRate}%)`).join(' · ') || '—'}
 
-## Detalhe por escola
+## Detalhe por local
 ${s.schools
   .map(
     (r) => `### ${r.schoolName}
@@ -200,7 +200,7 @@ ${s.schools
 - Chamadas: ${r.sessions} ${Object.keys(r.sessionsByCategory).length ? `(${Object.entries(r.sessionsByCategory).map(([k, v]) => `${k}: ${v}`).join(', ')})` : ''}
 - Presenças ${r.presences} · Faltas ${r.absences} · Frequência ${r.attendanceRate}%
 - Eventos: ${r.events} · Fotos de ensaio: ${r.rehearsalPhotos} · Fotos de eventos: ${r.eventPhotos}
-- Relatório mensal do professor: ${r.reportStatus ?? 'não iniciado'}
+- Relatório mensal do colaborador: ${r.reportStatus ?? 'não iniciado'}
 `
   )
   .join('\n')}`;

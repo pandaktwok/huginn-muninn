@@ -26,7 +26,7 @@ export function buildMonthlyNetworkSpec(s: MonthStats): any {
       tipo: 'resumo',
       kicker: `${monthTitle(s.monthYear)} · toda a rede`,
       titulo: 'Relatório geral do mês',
-      sub: 'Atendimento consolidado de todas as escolas',
+      sub: 'Atendimento consolidado de todos os locais',
       blocos: [
         { secao: { n: 1, titulo: 'Público beneficiário' } },
         {
@@ -57,13 +57,13 @@ export function buildMonthlyNetworkSpec(s: MonthStats): any {
   chunk(s.schools, 8).forEach((group, gi) => {
     paginas.push({
       tipo: 'resumo',
-      kicker: '2. Escolas',
-      titulo: gi === 0 ? 'Desempenho por escola' : 'Desempenho por escola (continuação)',
+      kicker: '2. Locais',
+      titulo: gi === 0 ? 'Desempenho por local' : 'Desempenho por local (continuação)',
       sub: 'Alunos, chamadas e frequência no mês',
       blocos: [
         {
           tabela: {
-            titulo: 'Escola · alunos (meninos/meninas) · chamadas · frequência',
+            titulo: 'Local · alunos (meninos/meninas) · chamadas · frequência',
             linhas: group.map((r) => [
               r.schoolName,
               `${r.studentsAttended} (${r.boys}M / ${r.girls}F) · ${r.sessions} chamadas`,
@@ -91,7 +91,7 @@ export function buildMonthlyNetworkSpec(s: MonthStats): any {
     ],
   });
 
-  return { logos: FIXED_LOGOS, capa: capa('Toda a rede de escolas', `Mês de referência: ${monthTitle(s.monthYear)}`), paginas };
+  return { logos: FIXED_LOGOS, capa: capa('Toda a rede de locais', `Mês de referência: ${monthTitle(s.monthYear)}`), paginas };
 }
 
 export function buildAnnualNetworkSpec(a: any): any {
@@ -149,13 +149,13 @@ export function buildAnnualNetworkSpec(a: any): any {
   chunk(a.schools as any[], 8).forEach((group, gi) => {
     paginas.push({
       tipo: 'resumo',
-      kicker: '3. Escolas',
-      titulo: gi === 0 ? 'Desempenho por escola' : 'Desempenho por escola (continuação)',
+      kicker: '3. Locais',
+      titulo: gi === 0 ? 'Desempenho por local' : 'Desempenho por local (continuação)',
       sub: 'Total do ano',
       blocos: [
         {
           tabela: {
-            titulo: 'Escola · alunos únicos · chamadas · frequência',
+            titulo: 'Local · alunos únicos · chamadas · frequência',
             linhas: group.map((r) => [
               r.schoolName,
               `${r.studentsAttended} (${r.boys}M / ${r.girls}F) · ${r.sessions} chamadas`,
@@ -167,5 +167,5 @@ export function buildAnnualNetworkSpec(a: any): any {
     });
   });
 
-  return { logos: FIXED_LOGOS, capa: capa('Toda a rede de escolas', `Ano de referência: ${a.year}`), paginas };
+  return { logos: FIXED_LOGOS, capa: capa('Toda a rede de locais', `Ano de referência: ${a.year}`), paginas };
 }

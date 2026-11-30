@@ -103,7 +103,7 @@ export default function ValidateCertificatePage({ params }: { params: { hash: st
                 </span>
                 <p className="text-lg font-black text-white">{result.studentName}</p>
                 <p className="text-xs text-gray-400 flex items-center gap-1 font-medium">
-                  <Building2 size={12} className="text-gray-500" /> Escola: <strong className="text-gray-200">{result.schoolName}</strong>
+                  <Building2 size={12} className="text-gray-500" /> Local: <strong className="text-gray-200">{result.schoolName}</strong>
                 </p>
               </div>
 
@@ -127,7 +127,7 @@ export default function ValidateCertificatePage({ params }: { params: { hash: st
 
               <div className="p-3 bg-gray-900/90 rounded-2xl border border-gray-700/80 flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[10px] font-bold text-gray-400 block uppercase">Professor Instrutor</span>
+                  <span className="text-[10px] font-bold text-gray-400 block uppercase">Colaborador</span>
                   <span className="font-extrabold text-gray-200">{result.instructorName}</span>
                 </div>
                 <div className="text-right">

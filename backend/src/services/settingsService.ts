@@ -37,6 +37,16 @@ export async function setSetting(k: string, v: string, secret = false): Promise<
   await prisma.appSetting.upsert({ where: { key: k }, create: { key: k, value }, update: { value } });
 }
 
+/** Nome e logomarca do projeto, como o Janus configurou. */
+export async function getProjectInfo(): Promise<{ name: string; logo: string }> {
+  try {
+    const config = JSON.parse((await getSetting('project.config')) || '{}');
+    return { name: String(config.name || ''), logo: String(config.logo || '') };
+  } catch {
+    return { name: '', logo: '' };
+  }
+}
+
 export async function deleteSettings(keys: string[]): Promise<void> {
   await prisma.appSetting.deleteMany({ where: { key: { in: keys } } });
 }

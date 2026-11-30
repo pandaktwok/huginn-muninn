@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../prismaClient.js';
+import { getProjectInfo } from '../services/settingsService.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 
 export const issueCertificate = async (req: AuthRequest, res: Response) => {
@@ -108,7 +109,7 @@ export const verifyCertificatePublic = async (req: Request, res: Response) => {
       eventDate: cert.eventSession.date,
       eventLocation: cert.eventSession.locationAddress || cert.student.school.address || 'São Paulo - SP',
       instructorName: cert.eventSession.teacher.name,
-      projectName: 'Projeto Cultural & Arte nas Escolas',
+      projectName: (await getProjectInfo()).name,
     });
   } catch (error) {
     console.error('Error verifying certificate:', error);

@@ -1,0 +1,26 @@
+# Backend do app base para o ambiente de teste.
+FROM node:20-bookworm-slim
+
+WORKDIR /app
+
+# O Prisma precisa do OpenSSL para criar o banco de cada projeto (db push).
+# Python + Chromium geram o PDF oficial dos relatórios (sccs-docs). O libatomic1 é exigido pelo
+# Playwright e não vem na imagem enxuta do Node.
+RUN apt-get update -y && apt-get install -y --no-install-recommends openssl python3 python3-pip libatomic1 \
+ && rm -rf /var/lib/apt/lists/*
+RUN pip3 install --no-cache-dir --break-system-packages --retries 5 --timeout 60 playwright pillow \
+ && python3 -m playwright install --with-deps chromium
+
+COPY package*.json ./
+COPY prisma ./prisma/
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+RUN npm run build && npm prune --omit=dev && mkdir -p /data/projects
+
+ENV NODE_ENV=production \
+    PORT=4000 \
+    PROJECTS_DIR=/data/projects
+
+EXPOSE 4000
+CMD ["node", "dist/index.js"]

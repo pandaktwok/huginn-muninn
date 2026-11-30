@@ -24,7 +24,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
   eventLocation = 'Criciúma - SC',
   instructorName,
   directorName = 'Coordenação Geral de Projetos',
-  projectName = 'Projeto Cultural & Arte nas Escolas',
+  projectName = '',
   hash,
   attendanceRate,
   onClose,
@@ -72,7 +72,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Action Bar */}
-      <div className="flex items-center justify-between bg-gray-900 text-white p-4 rounded-2xl shadow-lg">
+      <div className="flex items-center justify-between bg-gray-700 text-white p-4 rounded-2xl shadow-lg">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-amber-400 text-amber-950 rounded-xl">
             <Award size={22} />
@@ -147,7 +147,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
 
               <p className="text-sm font-sans text-gray-800 leading-relaxed max-w-2xl mx-auto pt-2">
                 participou com excelente aproveitamento e assiduidade do evento cultural e ensaio regional{' '}
-                <strong className="text-gray-950 font-bold">"{eventName}"</strong>, representando com destaque a unidade escolar{' '}
+                <strong className="text-gray-950 font-bold">"{eventName}"</strong>, representando com destaque o local{' '}
                 <strong className="text-gray-950 font-bold">{schoolName}</strong>, obtendo uma taxa de frequência presencial de{' '}
                 <span className="font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-300">
                   {attendanceRate}%
@@ -161,7 +161,7 @@ export const CertificateTemplate: React.FC<CertificateTemplateProps> = ({
               <div className="text-center space-y-1">
                 <div className="border-b border-gray-900 w-44 mx-auto mb-2" />
                 <p className="text-xs font-black text-gray-950">{instructorName}</p>
-                <p className="text-[10px] text-gray-600 font-bold uppercase">Professor / Instrutor Cultural</p>
+                <p className="text-[10px] text-gray-600 font-bold uppercase">Colaborador / Instrutor Cultural</p>
               </div>
 
               {/* Dual Signature 2: Directory */}

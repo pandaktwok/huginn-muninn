@@ -43,7 +43,7 @@ const defaultLegendPills: FrequencyChannel[] = [
   {
     key: "presentes",
     label: "Crianças Atendidas",
-    color: "#00b8d9",
+    color: "rgb(var(--marca-600))",
     bgClass: "bg-cyan-50",
     borderClass: "border-cyan-100",
     textClass: "text-cyan-900",
@@ -51,7 +51,7 @@ const defaultLegendPills: FrequencyChannel[] = [
   {
     key: "faltas",
     label: "Faltas",
-    color: "#7f56d9",
+    color: "#5B6475",
     bgClass: "bg-purple-50",
     borderClass: "border-purple-100",
     textClass: "text-purple-900",
@@ -59,7 +59,7 @@ const defaultLegendPills: FrequencyChannel[] = [
   {
     key: "desistencias",
     label: "Desistências",
-    color: "#e040fb",
+    color: "#A33636",
     bgClass: "bg-pink-50",
     borderClass: "border-pink-100",
     textClass: "text-pink-900",
@@ -71,17 +71,17 @@ const stackRenderOrder = [
   {
     key: "desistencias",
     label: "Desistências",
-    color: "#e040fb",
+    color: "#A33636",
   },
   {
     key: "faltas",
     label: "Faltas",
-    color: "#7f56d9",
+    color: "#5B6475",
   },
   {
     key: "presentes",
     label: "Crianças Atendidas",
-    color: "#00b8d9",
+    color: "rgb(var(--marca-600))",
   },
 ];
 
@@ -123,7 +123,7 @@ function CustomTooltip(props: any) {
   const total = payload.reduce((sum: number, item: any) => sum + (item.value ?? 0), 0);
 
   return (
-    <div className="bg-slate-900/90 text-white shadow-xl min-w-[130px] rounded-xl p-3 backdrop-blur-md border border-slate-800">
+    <div className="bg-slate-700/95 text-white shadow-xl min-w-[130px] rounded-xl p-3 backdrop-blur-md border border-slate-800">
       <p className="text-cyan-300 mb-2 text-xs font-bold tracking-widest uppercase">
         {label}
       </p>

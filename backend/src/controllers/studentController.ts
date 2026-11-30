@@ -6,7 +6,7 @@ export const createStudent = async (req: AuthRequest, res: Response) => {
   const { name, age, gender, schoolId } = req.body;
 
   if (!name || !age || !gender || !schoolId) {
-    return res.status(400).json({ error: 'Nome, idade, sexo e ID da escola são obrigatórios' });
+    return res.status(400).json({ error: 'Nome, idade, sexo e ID do local são obrigatórios' });
   }
 
   try {

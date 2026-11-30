@@ -70,7 +70,7 @@ export const generateSccsReportPdf = async (req: AuthRequest, res: Response) => 
   try {
     // As logomarcas são sempre as do padrão; qualquer valor enviado pelo aplicativo é ignorado.
     const { pdf, skippedPhotos } = await generateSccsReport({ ...parsed.data, logos: FIXED_LOGOS });
-    const safe = parsed.data.schoolName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60) || 'Escola';
+    const safe = parsed.data.schoolName.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 60) || 'Local';
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="Relatorio_${safe}.pdf"`);
     res.setHeader('X-Skipped-Photos', String(skippedPhotos));

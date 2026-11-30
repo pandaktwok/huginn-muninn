@@ -10,6 +10,8 @@ import questionnaireRoutes from './routes/questionnaireRoutes.js';
 import certificateRoutes from './routes/certificateRoutes.js';
 import alertRoutes from './routes/alertRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
+import janusRoutes from './routes/janusRoutes.js';
+import { withProject } from './middleware/projectMiddleware.js';
 import { SCCS_LOGOS_DIR } from './services/sccsReportService.js';
 
 const app = express();
@@ -23,6 +25,12 @@ app.use('/uploads', express.static(path.join(process.cwd(), 'uploads')));
 
 // Logos do cadastro SCCS (usadas na tela de seleção de logos do relatório)
 app.use('/sccs-logos', express.static(SCCS_LOGOS_DIR));
+
+// Rotas do Janus: entrada dos usuários e gestão dos projetos (trazem o projeto no próprio endereço)
+app.use('/api/janus', janusRoutes);
+
+// Todas as outras rotas rodam dentro do banco do projeto indicado na requisição
+app.use('/api', withProject);
 
 // API Routes
 app.use('/api/auth', authRoutes);

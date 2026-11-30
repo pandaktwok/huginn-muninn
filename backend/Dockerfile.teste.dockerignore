@@ -1,0 +1,9 @@
+node_modules
+dist
+data
+uploads
+config
+.env
+.env.*
+sccs-docs/sccs-relatorio/exemplo
+*.log

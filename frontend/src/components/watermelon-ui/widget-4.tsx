@@ -28,14 +28,14 @@ const defaultData: RevenueSource[] = [
     label: "Alunos em Ensaios",
     value: "215",
     numericValue: 215,
-    fill: "#00b8d9",
+    fill: "rgb(var(--marca-600))",
   },
   {
     id: "eventos",
     label: "Público em Eventos",
     value: "180",
     numericValue: 180,
-    fill: "#00b8d9",
+    fill: "rgb(var(--marca-600))",
     opacity: 0.7,
   },
 ];
@@ -54,7 +54,7 @@ export function RevenueWidget({
   const chartData = React.useMemo(() => {
     return data.map((item) => ({
       ...item,
-      fill: item.fill || "#00b8d9",
+      fill: item.fill || "rgb(var(--marca-600))",
       opacity: item.opacity ?? 1,
     }));
   }, [data]);
@@ -97,7 +97,7 @@ export function RevenueWidget({
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       return (
-                        <div className="border border-slate-200 bg-slate-900/90 text-white flex flex-col gap-0.5 rounded-xl p-2.5 shadow-lg backdrop-blur-md">
+                        <div className="border border-slate-200 bg-slate-700/95 text-white flex flex-col gap-0.5 rounded-xl p-2.5 shadow-lg backdrop-blur-md">
                           <span className="text-cyan-300 text-[10px] font-extrabold uppercase">
                             {payload[0].payload.label}
                           </span>

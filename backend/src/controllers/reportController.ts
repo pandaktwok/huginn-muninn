@@ -10,7 +10,7 @@ export const getOrCreateMonthlyReport = async (req: AuthRequest, res: Response) 
   const teacherId = req.user?.id;
 
   if (!schoolId || !monthYear || !teacherId) {
-    return res.status(400).json({ error: 'schoolId, monthYear e professor são obrigatórios' });
+    return res.status(400).json({ error: 'schoolId, monthYear e colaborador são obrigatórios' });
   }
 
   try {
@@ -93,7 +93,7 @@ export const saveMonthlyReport = async (req: AuthRequest, res: Response) => {
   const teacherId = req.user?.id;
 
   if (!schoolId || !monthYear || !teacherId) {
-    return res.status(400).json({ error: 'schoolId, monthYear e professor são obrigatórios' });
+    return res.status(400).json({ error: 'schoolId, monthYear e colaborador são obrigatórios' });
   }
 
   try {

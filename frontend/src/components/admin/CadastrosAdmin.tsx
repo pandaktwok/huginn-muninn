@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { Watermark } from '../common/Watermark';
 import { createPortal } from 'react-dom';
 import { Bell, Check, Copy, KeyRound, Loader2, Pencil, Plus, Trash2, X, UserX, UserCheck } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -123,7 +124,7 @@ export const TeacherActions: React.FC<{
   return (
     <>
       <div className="flex items-center gap-1.5 shrink-0">
-        <button type="button" onClick={onLinkSchools} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Vincular escolas" aria-label="Vincular escolas">
+        <button type="button" onClick={onLinkSchools} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Vincular locais" aria-label="Vincular locais">
           <Plus size={16} />
         </button>
         <button type="button" onClick={() => setEditing(true)} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Editar cadastro" aria-label="Editar cadastro">
@@ -156,7 +157,7 @@ export const TeacherActions: React.FC<{
       <ConfirmDialog
         open={confirmDelete}
         busy={busy}
-        title={impact?.hasHistory ? 'Este professor tem histórico' : 'Excluir este cadastro?'}
+        title={impact?.hasHistory ? 'Este colaborador tem histórico' : 'Excluir este cadastro?'}
         confirmLabel={impact?.hasHistory ? (teacher.isActive === false ? 'Reativar acesso' : 'Desativar acesso') : 'Excluir'}
         danger={!impact?.hasHistory}
         onCancel={() => { setConfirmDelete(false); setError(''); }}
@@ -177,7 +178,7 @@ export const TeacherActions: React.FC<{
 
       {access && (
         <Modal title="Dados de login" onClose={() => setAccess(null)}>
-          <p className="text-xs text-gray-600 font-medium">Envie ao professor. No primeiro acesso ele será obrigado a criar uma nova senha.</p>
+          <p className="text-xs text-gray-600 font-medium">Envie ao colaborador. No primeiro acesso ele será obrigado a criar uma nova senha.</p>
           <div className="bg-gray-100 rounded-2xl p-4 font-mono text-xs space-y-1 break-all">
             <p><b>Login (CPF):</b> {access.cpf || '—'}</p>
             <p><b>E-mail:</b> {access.email}</p>
@@ -231,7 +232,7 @@ const EditTeacherModal: React.FC<{ teacher: TeacherRow; onClose: () => void; onS
   };
 
   return (
-    <Modal title="Editar professor" onClose={onClose}>
+    <Modal title="Editar colaborador" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <div>
           <label className="block text-xs font-bold text-gray-700 mb-1">Nome completo *</label>
@@ -303,7 +304,7 @@ export const SchoolActions: React.FC<{ school: SchoolRow; onChanged: () => void 
       setConfirmDelete(false);
       onChanged();
     } catch (e) {
-      alert(apiError(e, 'Não foi possível excluir a escola.'));
+      alert(apiError(e, 'Não foi possível excluir o local.'));
     } finally {
       setBusy(false);
     }
@@ -314,10 +315,10 @@ export const SchoolActions: React.FC<{ school: SchoolRow; onChanged: () => void 
 
   return (
     <>
-      <button type="button" onClick={stop(() => setEditing(true))} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Editar escola" aria-label="Editar escola">
+      <button type="button" onClick={stop(() => setEditing(true))} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Editar local" aria-label="Editar local">
         <Pencil size={16} />
       </button>
-      <button type="button" onClick={stop(openDelete)} className={`${btn} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Excluir escola" aria-label="Excluir escola">
+      <button type="button" onClick={stop(openDelete)} className={`${btn} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Excluir local" aria-label="Excluir local">
         <Trash2 size={16} />
       </button>
 
@@ -326,19 +327,19 @@ export const SchoolActions: React.FC<{ school: SchoolRow; onChanged: () => void 
       <ConfirmDialog
         open={confirmDelete}
         busy={busy}
-        title="Excluir esta escola?"
-        confirmLabel="Excluir escola"
+        title="Excluir este local?"
+        confirmLabel="Excluir local"
         onCancel={() => setConfirmDelete(false)}
         onConfirm={doDelete}
       >
-        <p><b>{school.name}</b> será apagada de vez.</p>
+        <p><b>{school.name}</b> será apagado de vez.</p>
         {impact && (impact.students + impact.sessions + impact.reports + impact.rehearsals + impact.events > 0) ? (
           <p className="text-rose-700 font-bold">
             Junto vão {impact.students} aluno(s), {impact.sessions} chamada(s), {impact.reports} relatório(s), {impact.rehearsals} foto(s) de ensaio e {impact.events} evento(s).
             As cópias mensais de estatísticas já geradas continuam guardadas.
           </p>
         ) : (
-          <p>Ela ainda não tem alunos nem registros.</p>
+          <p>Ele ainda não tem alunos nem registros.</p>
         )}
         <p>Essa ação não pode ser desfeita.</p>
       </ConfirmDialog>
@@ -374,10 +375,10 @@ const EditSchoolModal: React.FC<{ school: SchoolRow; onClose: () => void; onSave
   };
 
   return (
-    <Modal title="Editar escola" onClose={onClose}>
+    <Modal title="Editar local" onClose={onClose}>
       <form onSubmit={submit} className="space-y-3">
         <div>
-          <label className="block text-xs font-bold text-gray-700 mb-1">Nome da escola *</label>
+          <label className="block text-xs font-bold text-gray-700 mb-1">Nome do local *</label>
           <input required value={f.name} onChange={set('name')} className={inputCls} />
         </div>
         <div className="grid grid-cols-2 gap-3">
@@ -479,8 +480,8 @@ export const AlertasAdmin: React.FC<{ teachers: TeacherRow[] }> = ({ teachers })
     <div className="bento-card p-5 space-y-4 bg-white border">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h4 className="text-base font-black text-gray-900 flex items-center gap-2"><Bell size={18} className="text-adminBlue" /> Avisos para os professores</h4>
-          <p className="text-xs text-gray-500 font-medium">O aviso aparece no app do professor até ele tocar em "Entendi".</p>
+          <h4 className="text-base font-black text-gray-900 flex items-center gap-2"><Bell size={18} className="text-adminBlue" /> Avisos para os colaboradores</h4>
+          <p className="text-xs text-gray-500 font-medium">O aviso aparece no app do colaborador até ele tocar em "Entendi".</p>
         </div>
         <button type="button" onClick={() => setOpen(true)} className="bento-pill-btn px-5 py-2.5 text-xs flex items-center gap-2 self-start">
           <Plus size={16} /> Cadastrar alerta
@@ -488,7 +489,10 @@ export const AlertasAdmin: React.FC<{ teachers: TeacherRow[] }> = ({ teachers })
       </div>
 
       {alerts.length === 0 ? (
-        <p className="text-xs text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-2xl border border-dashed">Nenhum aviso cadastrado.</p>
+        <div className="text-center py-4 bg-gray-50 rounded-2xl border border-dashed space-y-3">
+          <p className="text-xs text-gray-400 font-bold">Nenhum aviso cadastrado.</p>
+          <Watermark className="h-28" />
+        </div>
       ) : (
         <div className="space-y-2">
           {alerts.map((a) => (
@@ -500,7 +504,7 @@ export const AlertasAdmin: React.FC<{ teachers: TeacherRow[] }> = ({ teachers })
                 </div>
                 <p className="text-xs text-gray-600 font-medium mt-1 whitespace-pre-line">{a.message}</p>
                 <p className="text-[11px] text-gray-500 font-bold mt-1.5">
-                  Para: {a.teacherName || 'Todos os professores'} · Lido por {a.readCount}/{a.targetCount}
+                  Para: {a.teacherName || 'Todos os colaboradores'} · Lido por {a.readCount}/{a.targetCount}
                   {a.dueDate ? ` · Até ${new Date(a.dueDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}` : ''}
                 </p>
               </div>
@@ -518,7 +522,7 @@ export const AlertasAdmin: React.FC<{ teachers: TeacherRow[] }> = ({ teachers })
             <div>
               <label className="block text-xs font-bold text-gray-700 mb-1">Vincular a *</label>
               <select value={target} onChange={(e) => setTarget(e.target.value)} className={inputCls + ' bg-gray-50 font-bold'}>
-                <option value="ALL">Todos os professores</option>
+                <option value="ALL">Todos os colaboradores</option>
                 {teacherOptions.map((t) => (
                   <option key={t.id} value={t.id}>{t.name}</option>
                 ))}
@@ -558,7 +562,7 @@ export const AlertasAdmin: React.FC<{ teachers: TeacherRow[] }> = ({ teachers })
       )}
 
       <ConfirmDialog open={!!toDelete} busy={busy} title="Excluir este alerta?" confirmLabel="Excluir" onCancel={() => setToDelete(null)} onConfirm={doDelete}>
-        <p>"{toDelete?.title}" deixa de aparecer para os professores.</p>
+        <p>"{toDelete?.title}" deixa de aparecer para os colaboradores.</p>
       </ConfirmDialog>
     </div>
   );
@@ -580,7 +584,7 @@ export const TeacherPicker: React.FC<{
   return (
     <div className="space-y-2">
       <div className="flex gap-2">
-        {([['ALL', 'Todos os professores'], ['SOME', 'Escolher professores']] as const).map(([m, l]) => (
+        {([['ALL', 'Todos os colaboradores'], ['SOME', 'Escolher colaboradores']] as const).map(([m, l]) => (
           <button
             key={m}
             type="button"
@@ -594,7 +598,7 @@ export const TeacherPicker: React.FC<{
       </div>
       {mode === 'SOME' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto rounded-2xl border p-2 bg-gray-50">
-          {list.length === 0 && <p className="text-xs text-gray-400 font-bold p-2">Nenhum professor cadastrado.</p>}
+          {list.length === 0 && <p className="text-xs text-gray-400 font-bold p-2">Nenhum colaborador cadastrado.</p>}
           {list.map((t) => (
             <label key={t.id} className="flex items-center gap-2 text-xs font-bold text-gray-800 px-2 py-1.5 rounded-xl hover:bg-white cursor-pointer">
               <input type="checkbox" checked={value.includes(t.id)} onChange={() => toggle(t.id)} className="w-4 h-4 rounded" />
@@ -604,7 +608,7 @@ export const TeacherPicker: React.FC<{
         </div>
       )}
       {mode === 'SOME' && value.length === 0 && (
-        <p className="text-[11px] text-amber-700 font-bold">Marque ao menos um professor (sem nenhum marcado a pergunta vale para todos).</p>
+        <p className="text-[11px] text-amber-700 font-bold">Marque ao menos um colaborador (sem nenhum marcado a pergunta vale para todos).</p>
       )}
     </div>
   );
@@ -659,7 +663,7 @@ export const questionTargetLabel = (q: any, teachers: TeacherRow[]): string => {
   let ids: string[] = [];
   try { const v = JSON.parse(q.teacherIds || '[]'); if (Array.isArray(v)) ids = v.map(String); } catch { /* ignore */ }
   if (q.scopeType === 'TEACHER' && q.scopeId && !ids.includes(q.scopeId)) ids.push(q.scopeId);
-  if (ids.length === 0) return 'Todos os professores';
+  if (ids.length === 0) return 'Todos os colaboradores';
   const names = ids.map((id) => teachers.find((t) => t.id === id)?.name).filter(Boolean) as string[];
-  return names.length ? names.join(', ') : `${ids.length} professor(es)`;
+  return names.length ? names.join(', ') : `${ids.length} colaborador(es)`;
 };

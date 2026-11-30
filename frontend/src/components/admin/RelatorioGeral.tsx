@@ -9,8 +9,8 @@ import { api } from '../../lib/api';
 const MONTHS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const BOY = '#2563eb';
 const GIRL = '#db2777';
-const CYAN = '#00b8d9';
-const PURPLE = '#7f56d9';
+const CYAN = 'rgb(var(--marca-600))';
+const PURPLE = '#5B6475';
 
 const brNow = () => new Date(Date.now() - 3 * 3600 * 1000);
 const ymNow = () => `${brNow().getUTCFullYear()}-${String(brNow().getUTCMonth() + 1).padStart(2, '0')}`;
@@ -104,7 +104,7 @@ export const RelatorioGeralMensal: React.FC = () => {
         <div>
           <h3 className="text-xl font-extrabold text-gray-900">Relatório geral da rede</h3>
           <p className="text-xs text-gray-500 font-medium">
-            Todas as escolas juntas. Gerado automaticamente a partir das chamadas — sem perguntas para preencher.
+            Todos os locais juntos. Gerado automaticamente a partir das chamadas — sem perguntas para preencher.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -190,7 +190,7 @@ export const RelatorioGeralMensal: React.FC = () => {
               </div>
             </Card>
 
-            <Card title="Alunos por escola" sub="Do maior para o menor atendimento">
+            <Card title="Alunos por local" sub="Do maior para o menor atendimento">
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={ranked.map((s) => ({ n: s.schoolName.replace(/^(EMEB|Colégio Municipal)\s+/i, ''), v: s.studentsAttended }))} layout="vertical" margin={{ left: 10 }}>
@@ -234,7 +234,7 @@ export const RelatorioGeralMensal: React.FC = () => {
           </div>
 
           <div>
-            <h3 className="text-lg font-extrabold text-gray-900 mb-3">Cada escola em detalhe</h3>
+            <h3 className="text-lg font-extrabold text-gray-900 mb-3">Cada local em detalhe</h3>
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
               {schools.map((s) => {
                 const radar = [
@@ -361,12 +361,12 @@ export const RelatorioAnual: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Escolas" sub="Total do ano">
+          <Card title="Locais" sub="Total do ano">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-[11px] uppercase text-gray-500 text-left border-b">
-                    <th className="py-2 pr-3">Escola</th><th className="px-2 text-right">Alunos</th><th className="px-2 text-right">Meninos</th><th className="px-2 text-right">Meninas</th>
+                    <th className="py-2 pr-3">Local</th><th className="px-2 text-right">Alunos</th><th className="px-2 text-right">Meninos</th><th className="px-2 text-right">Meninas</th>
                     <th className="px-2 text-right">Chamadas</th><th className="px-2 text-right">Presenças</th><th className="px-2 text-right">Faltas</th><th className="px-2 text-right">Freq.</th><th className="px-2 text-right">Eventos</th><th className="pl-2 text-right">Desist.</th>
                   </tr>
                 </thead>

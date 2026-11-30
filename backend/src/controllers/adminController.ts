@@ -1,4 +1,5 @@
 import { Response } from 'express';
+import { currentProject, projectExists, runInProject } from '../prismaClient.js';
 import jwt from 'jsonwebtoken';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 import { prisma } from '../prismaClient.js';
@@ -119,7 +120,7 @@ export const saveOauthClient = async (req: AuthRequest, res: Response) => {
 
 export const oauthStart = async (req: AuthRequest, res: Response) => {
   try {
-    const state = jwt.sign({ purpose: 'drive-oauth', uid: req.user?.id }, ENV.JWT_SECRET, { expiresIn: '10m' });
+    const state = jwt.sign({ purpose: 'drive-oauth', uid: req.user?.id, project: currentProject() }, ENV.JWT_SECRET, { expiresIn: '10m' });
     return res.json({ url: await googleDriveService.oauthUrl(redirectUri(req), state) });
   } catch (e) {
     return fail(res, e, 'Erro ao iniciar a conexão', 400);
@@ -134,7 +135,8 @@ export const oauthCallback = async (req: any, res: Response) => {
     if (error) throw new Error(String(error));
     const decoded: any = jwt.verify(String(state), ENV.JWT_SECRET);
     if (decoded.purpose !== 'drive-oauth') throw new Error('estado inválido');
-    await googleDriveService.oauthFinish(String(code), redirectUri(req));
+    if (!projectExists(decoded.project)) throw new Error('projeto inválido');
+    await runInProject(decoded.project, () => googleDriveService.oauthFinish(String(code), redirectUri(req)));
     return res.redirect(`${front}/?drive=ok`);
   } catch (e) {
     return res.redirect(`${front}/?drive=erro&msg=${encodeURIComponent((e as Error).message)}`);

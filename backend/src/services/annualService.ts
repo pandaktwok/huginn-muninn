@@ -118,8 +118,8 @@ _Gerado em ${new Date(a.generatedAt).toLocaleString('pt-BR', { timeZone: 'Americ
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 ${a.months.map((m) => `| ${m.monthYear} | ${m.studentsAttended} | ${m.boys} | ${m.girls} | ${m.sessions} | ${m.presences} | ${m.absences} | ${m.attendanceRate}% | ${m.events} |`).join('\n')}
 
-## Por escola
-| Escola | Alunos únicos | Meninos | Meninas | Chamadas | Presenças | Faltas | Frequência | Eventos | Desist. |
+## Por local
+| Local | Alunos únicos | Meninos | Meninas | Chamadas | Presenças | Faltas | Frequência | Eventos | Desist. |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 ${a.schools.map((s: any) => `| ${s.schoolName} | ${s.studentsAttended} | ${s.boys} | ${s.girls} | ${s.sessions} | ${s.presences} | ${s.absences} | ${s.attendanceRate}% | ${s.events} | ${s.dropouts} |`).join('\n')}
 `;

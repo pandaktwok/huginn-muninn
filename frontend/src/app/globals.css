@@ -1,23 +1,135 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --bg-main: #F7F5F0;
-  --charcoal: #1E1E24;
+/* Huginn & Muninn: Marcellus nos títulos, Inter no texto */
+@font-face {
+  font-family: 'Marcellus';
+  src: url('/fonts/Marcellus-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Regular.otf') format('opentype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Medium.otf') format('opentype');
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-SemiBold.otf') format('opentype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/Inter-Bold.otf') format('opentype');
+  font-weight: 700 900;
+  font-display: swap;
+}
+
+/* Muninn (colaboradores): Verde. Valores em "r g b". */
+:root,
+[data-brand='muninn'] {
+  --marca-50: 242 249 244;
+  --marca-100: 227 241 231;
+  --marca-200: 203 229 210;
+  --marca-300: 163 208 175; /* Verde de Muninn */
+  --marca-400: 115 178 134;
+  --marca-500: 74 146 99;
+  --marca-600: 47 115 72; /* Verde de Muninn escuro */
+  --marca-700: 37 92 58;
+  --marca-800: 27 41 67;
+  --marca-900: 11 20 38;
+  --marca-950: 2 6 19;
+  /* moldura (topo e tela de entrada): Noite */
+  --chrome-bg: #020613;
+  --chrome-text: #fdf9f1;
+  --chrome-soft: #c5cbd6;
+  --chrome-line: rgba(255, 255, 255, 0.18);
+  --chrome-hover: rgba(255, 255, 255, 0.1);
+  --chrome-active: #1b2943;
+  --chrome-accent: #a3d0af;
+  --chrome-ok: #6ee7b7;
+}
+/* Huginn (administração): Céu */
+[data-brand='huginn'] {
+  --marca-50: 241 248 254;
+  --marca-100: 226 240 252;
+  --marca-200: 201 226 249;
+  --marca-300: 160 204 244; /* Céu de Huginn */
+  --marca-400: 109 169 224;
+  --marca-500: 63 135 200;
+  --marca-600: 36 104 168; /* Céu de Huginn escuro */
+  --marca-700: 29 84 135;
+  --marca-800: 36 85 127;
+  --marca-900: 43 95 143;
+  /* administração: cinza claro, menos contraste para quem passa o dia nela */
+  --chrome-bg: #e6e9f0;
+  --chrome-text: #1b2943;
+  --chrome-soft: #454e61;
+  --chrome-line: #cdd3de;
+  --chrome-hover: rgba(27, 41, 67, 0.07);
+  --chrome-active: #ffffff;
+  --chrome-accent: #1d5487;
+  --chrome-ok: #065f46;
 }
 
 body {
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  background-color: var(--bg-main);
-  color: var(--charcoal);
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: #fdf9f1;
+  color: #020613;
   min-height: 100vh;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Marcellus tem um peso só: sem negrito falso */
+h1,
+h2,
+h3,
+.titulo-marca {
+  font-family: 'Marcellus', Georgia, serif;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em;
+}
+
+/* Botão principal: cor da marca com texto Noite */
+button.bg-charcoal,
+a.bg-charcoal,
+.bento-pill-btn {
+  background-color: rgb(var(--marca-300));
+  color: #020613;
+}
+button.bg-charcoal:hover,
+a.bg-charcoal:hover,
+button.bg-charcoal:active,
+a.bg-charcoal:active,
+.bento-pill-btn:hover {
+  background-color: rgb(var(--marca-400));
+}
+/* cantos de 12 px também nos botões em formato de pílula */
+button.rounded-full,
+a.rounded-full {
+  border-radius: 12px;
+}
+
+/* Marca d'água das áreas vazias */
+.marca-dagua {
+  background: url('/brand/muninn/marca.svg') center / contain no-repeat;
+  opacity: 0.08;
+  pointer-events: none;
+}
+[data-brand='huginn'] .marca-dagua {
+  background-image: url('/brand/huginn/marca.svg');
 }
 
 /* Custom Scrollbar */
@@ -39,8 +151,8 @@ body {
 /* Bento UI Utilities */
 .bento-card {
   background: #FFFFFF;
-  border-radius: 28px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(2, 6, 19, 0.05);
   transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
@@ -49,16 +161,14 @@ body {
 }
 
 .bento-pill-btn {
-  background-color: #1E1E24;
-  color: #FFFFFF;
-  border-radius: 9999px;
+  border-radius: 12px;
   font-weight: 600;
   transition: all 0.2s ease;
 }
 
 .bento-pill-btn:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(30, 30, 36, 0.25);
+  box-shadow: 0 4px 14px rgba(2, 6, 19, 0.2);
 }
 
 .bento-pill-btn:active {
@@ -69,8 +179,8 @@ body {
 .folder-header {
   cursor: pointer;
   user-select: none;
-  border-top-left-radius: 28px;
-  border-top-right-radius: 28px;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 

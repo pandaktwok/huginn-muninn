@@ -285,10 +285,10 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
     linhas: [
       ['Local e data', p.locationCityDate || TODO],
       ['Instrutor', p.instructorName || TODO],
-      ['Escola', school],
+      ['Local', school],
       ['Diretor(a)', p.directorName || TODO],
     ],
-    assinaturas: ['Instrutor', 'Direção da escola'],
+    assinaturas: ['Instrutor', 'Responsável pelo local'],
   });
 
   return {

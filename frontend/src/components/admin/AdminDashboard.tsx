@@ -3,7 +3,10 @@ import { RelatorioGeralMensal, RelatorioAnual } from './RelatorioGeral';
 import { ConfiguracoesDrive } from './ConfiguracoesDrive';
 import { TeacherActions, SchoolActions, AlertasAdmin, TeacherPicker, QuestionLinkModal, questionTargetLabel, InactiveBadge } from './CadastrosAdmin';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { Users, School as SchoolIcon, Filter, Key, Plus, FileSpreadsheet, Link as LinkIcon, BarChart3, Calendar as CalendarIcon, MapPin, X, Phone, Mail, UserCheck, Clock, Award, AlertTriangle, Eye, ChevronRight, FileText, ShieldCheck } from 'lucide-react';
+import { Users, Filter, Key, Plus, FileSpreadsheet, Link as LinkIcon, BarChart3, Calendar as CalendarIcon, MapPin, X, Phone, Mail, UserCheck, Clock, Award, AlertTriangle, Eye, ChevronRight, FileText, ShieldCheck } from 'lucide-react';
+import { MaterialIcon, type MaterialIconName } from '../common/MaterialIcon';
+import { Watermark } from '../common/Watermark';
+import { brandAsset } from '../../lib/brand';
 import { BentoCard } from '../bento/BentoCard';
 import { api } from '../../lib/api';
 import { InteractiveCalendar, EventItem } from '../common/InteractiveCalendar';
@@ -61,14 +64,14 @@ const PublicAttendedDonutChart: React.FC<PublicAttendedDonutChartProps> = ({ tot
             cx="20"
             cy="20"
             r="15.9155"
-            stroke="#00b8d9"
+            stroke="rgb(var(--marca-600))"
             strokeWidth="4.5"
             strokeDasharray="96 4"
             strokeDashoffset="0"
             strokeLinecap="round"
             fill="none"
             className="transition-all duration-500 shadow-md"
-            style={{ filter: 'drop-shadow(0px 0px 4px #00b8d9)' }}
+            style={{ filter: 'drop-shadow(0px 0px 4px rgb(var(--marca-600)))' }}
           />
         </svg>
 
@@ -150,15 +153,15 @@ const AttendanceGroupedBarChart: React.FC<AttendanceGroupedBarChartProps> = ({
       {/* Top Centered Legend Pills (No Right Numeric Counters) */}
       <div className="flex items-center justify-center gap-3 text-xs font-extrabold pb-1">
         <div className="flex items-center gap-1.5 bg-cyan-50 border border-cyan-200 text-cyan-900 px-3 py-1 rounded-full shadow-xs">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#00b8d9]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[rgb(var(--marca-600))]" />
           <span>Presentes</span>
         </div>
         <div className="flex items-center gap-1.5 bg-purple-50 border border-purple-200 text-purple-900 px-3 py-1 rounded-full shadow-xs">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#7f56d9]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#5B6475]" />
           <span>Faltas</span>
         </div>
         <div className="flex items-center gap-1.5 bg-pink-50 border border-pink-200 text-pink-900 px-3 py-1 rounded-full shadow-xs">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#e040fb]" />
+          <span className="w-2.5 h-2.5 rounded-full bg-[#A33636]" />
           <span>Desistências</span>
         </div>
       </div>
@@ -184,7 +187,7 @@ const AttendanceGroupedBarChart: React.FC<AttendanceGroupedBarChartProps> = ({
             >
               {/* Tooltip on Hover */}
               {isHovered && (
-                <div className="absolute -top-10 z-30 bg-gray-900 text-white text-[10px] font-black px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap animate-fadeIn">
+                <div className="absolute -top-10 z-30 bg-gray-700 text-white text-[10px] font-black px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap animate-fadeIn">
                   {d.label}: {d.presentes} Pres. | {d.faltas} Faltas | {d.desistentes} Des.
                 </div>
               )}
@@ -194,19 +197,19 @@ const AttendanceGroupedBarChart: React.FC<AttendanceGroupedBarChartProps> = ({
                 {/* Presentes Bar (Cyan) */}
                 <div
                   style={{ height: `${Math.max((d.presentes / maxVal) * 100, 8)}%` }}
-                  className="w-2 sm:w-3 bg-[#00b8d9] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
+                  className="w-2 sm:w-3 bg-[rgb(var(--marca-600))] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
                   title={`Presentes (${d.label}): ${d.presentes}`}
                 />
                 {/* Faltas Bar (Purple) */}
                 <div
                   style={{ height: `${Math.max((d.faltas / maxVal) * 100, 8)}%` }}
-                  className="w-2 sm:w-3 bg-[#7f56d9] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
+                  className="w-2 sm:w-3 bg-[#5B6475] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
                   title={`Faltas (${d.label}): ${d.faltas}`}
                 />
                 {/* Desistencias Bar (Pink) */}
                 <div
                   style={{ height: `${Math.max((d.desistentes / maxVal) * 100, 8)}%` }}
-                  className="w-2 sm:w-3 bg-[#e040fb] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
+                  className="w-2 sm:w-3 bg-[#A33636] rounded-t-md group-hover:brightness-110 transition-all shadow-xs"
                   title={`Desistências (${d.label}): ${d.desistentes}`}
                 />
               </div>
@@ -259,28 +262,28 @@ function buildPeriodSeries(
 }
 
 type AdminTab = 'METRICS' | 'TEACHERS' | 'SCHOOLS' | 'CALENDAR' | 'REPORTS' | 'ANNUAL' | 'FORM_MANAGER' | 'NOTIFICATIONS' | 'REPORT_GENERAL' | 'SETTINGS';
-const NAV_GROUPS: { title: string; items: { tab: AdminTab; label: string; icon: string }[] }[] = [
+const NAV_GROUPS: { title: string; items: { tab: AdminTab; label: string; icon: MaterialIconName }[] }[] = [
   { title: 'Visão geral', items: [
-    { tab: 'METRICS', label: 'Métricas da rede', icon: '📊' },
-    { tab: 'NOTIFICATIONS', label: 'Central de alertas', icon: '🔔' },
+    { tab: 'METRICS', label: 'Métricas da rede', icon: 'bar_chart' },
+    { tab: 'NOTIFICATIONS', label: 'Central de alertas', icon: 'notifications' },
   ] },
   { title: 'Relatórios', items: [
-    { tab: 'REPORT_GENERAL', label: 'Relatório geral mensal', icon: '🧾' },
-    { tab: 'ANNUAL', label: 'Relatório anual', icon: '📅' },
-    { tab: 'REPORTS', label: 'Auditoria & respostas', icon: '🔎' },
+    { tab: 'REPORT_GENERAL', label: 'Relatório geral mensal', icon: 'receipt_long' },
+    { tab: 'ANNUAL', label: 'Relatório anual', icon: 'calendar_month' },
+    { tab: 'REPORTS', label: 'Auditoria & respostas', icon: 'manage_search' },
   ] },
   { title: 'Cadastros', items: [
-    { tab: 'SCHOOLS', label: 'Escolas', icon: '🏫' },
-    { tab: 'TEACHERS', label: 'Professores', icon: '👩‍🏫' },
-    { tab: 'CALENDAR', label: 'Calendário', icon: '🗓️' },
-    { tab: 'FORM_MANAGER', label: 'Questionários', icon: '📝' },
+    { tab: 'SCHOOLS', label: 'Locais', icon: 'location_on' },
+    { tab: 'TEACHERS', label: 'Colaboradores', icon: 'group' },
+    { tab: 'CALENDAR', label: 'Calendário', icon: 'event' },
+    { tab: 'FORM_MANAGER', label: 'Questionários', icon: 'edit_note' },
   ] },
   { title: 'Sistema', items: [
-    { tab: 'SETTINGS', label: 'Configurações · Drive', icon: '⚙️' },
+    { tab: 'SETTINGS', label: 'Configurações · Drive', icon: 'settings' },
   ] },
 ];
 
-export const AdminDashboard: React.FC = () => {
+export const AdminDashboard: React.FC<{ project: { name: string; logo?: string } | null }> = ({ project }) => {
   const [activeTab, setActiveTab] = useState<'METRICS' | 'TEACHERS' | 'SCHOOLS' | 'CALENDAR' | 'REPORTS' | 'ANNUAL' | 'FORM_MANAGER' | 'NOTIFICATIONS' | 'REPORT_GENERAL' | 'SETTINGS'>('METRICS');
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
@@ -423,7 +426,7 @@ export const AdminDashboard: React.FC = () => {
 
       const opt = {
         margin: [10, 10, 10, 10],
-        filename: `Ficha_Escolar_${detailedSchoolData.school?.name?.replace(/\s+/g, '_') || 'Escola'}.pdf`,
+        filename: `Ficha_do_Local_${detailedSchoolData.school?.name?.replace(/\s+/g, '_') || 'Local'}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
@@ -432,7 +435,7 @@ export const AdminDashboard: React.FC = () => {
       await html2pdf().from(element).set(opt).save();
     } catch (err) {
       console.error('Error exporting school PDF:', err);
-      alert('Erro ao exportar PDF da Ficha da Escola.');
+      alert('Erro ao exportar PDF da Ficha do Local.');
     }
   };
 
@@ -469,7 +472,7 @@ export const AdminDashboard: React.FC = () => {
       setDetailedSchoolData(res.data);
     } catch (err) {
       console.error('Error fetching school details:', err);
-      alert('Erro ao carregar detalhes da escola');
+      alert('Erro ao carregar detalhes do local');
     } finally {
       setLoadingSchoolDetails(false);
     }
@@ -510,7 +513,7 @@ export const AdminDashboard: React.FC = () => {
       setShowAddTeacher(false);
       fetchData();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Erro ao criar professor');
+      alert(err.response?.data?.error || 'Erro ao criar colaborador');
     }
   };
 
@@ -534,14 +537,14 @@ export const AdminDashboard: React.FC = () => {
       setShowAddSchool(false);
       fetchData();
     } catch (err: any) {
-      alert(err.response?.data?.error || 'Erro ao criar escola');
+      alert(err.response?.data?.error || 'Erro ao criar local');
     }
   };
 
   const handleCreateCollectiveEvent = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!collectiveEventName || !collectiveEventDate || selectedCollectiveSchoolIds.length === 0) {
-      alert('Preencha o nome do evento, data/hora e selecione ao menos uma escola participante.');
+      alert('Preencha o nome do evento, data/hora e selecione ao menos um local participante.');
       return;
     }
 
@@ -559,7 +562,7 @@ export const AdminDashboard: React.FC = () => {
       setSelectedCollectiveSchoolIds([]);
       setShowAddCollectiveEvent(false);
       fetchGlobalEvents();
-      alert('Evento coletivo criado e vinculado às escolas selecionadas!');
+      alert('Evento coletivo criado e vinculado aos locais selecionados!');
     } catch (err: any) {
       alert(err.response?.data?.error || 'Erro ao cadastrar evento coletivo');
     } finally {
@@ -610,7 +613,7 @@ export const AdminDashboard: React.FC = () => {
         fieldKey: questionFieldKey,
         comment: questionComment,
       });
-      alert('Questionamento enviado ao professor com sucesso!');
+      alert('Questionamento enviado ao colaborador com sucesso!');
       setQuestionModalReportId(null);
       setQuestionComment('');
       fetchData();
@@ -620,7 +623,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleResetReport = async (reportId: string) => {
-    if (confirm('Tem certeza que deseja resetar este relatório? O status voltará para Pendente (DRAFT), permitindo que o professor edite e reenvie.')) {
+    if (confirm('Tem certeza que deseja resetar este relatório? O status voltará para Pendente (DRAFT), permitindo que o colaborador edite e reenvie.')) {
       try {
         await api.post(`/reports/monthly/${reportId}/reset`);
         alert('Relatório resetado para DRAFT com sucesso!');
@@ -678,7 +681,7 @@ export const AdminDashboard: React.FC = () => {
         eventName: res.data.eventSession.name,
         eventDate: res.data.eventSession.date,
         eventLocation: res.data.eventSession.locationAddress,
-        instructorName: res.data.eventSession.teacher?.name || 'Professor Instrutor',
+        instructorName: res.data.eventSession.teacher?.name || 'Colaborador',
         hash: res.data.certificate.hash,
         attendanceRate: res.data.certificate.attendanceRate,
       });
@@ -740,11 +743,11 @@ export const AdminDashboard: React.FC = () => {
   const dynamicFrequencySubtitle = useMemo(() => {
     if (selectedSchoolId !== 'ALL') {
       const school = schools.find((s) => s.id === selectedSchoolId);
-      return `Métricas exclusivas de ${school?.name || 'Escola'}`;
+      return `Métricas exclusivas de ${school?.name || 'Local'}`;
     }
     if (selectedTeacherId !== 'ALL') {
       const teacher = teachers.find((t) => t.id === selectedTeacherId);
-      return `Consolidado das escolas atendidas por ${teacher?.name || 'Professor'}`;
+      return `Consolidado dos locais atendidos por ${teacher?.name || 'Colaborador'}`;
     }
     return "Histórico mensal consolidado de toda a rede";
   }, [selectedSchoolId, selectedTeacherId, schools, teachers]);
@@ -752,20 +755,20 @@ export const AdminDashboard: React.FC = () => {
   return (
     <div className="max-w-[1500px] mx-auto pb-16 lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-8 items-start">
       {/* Menu lateral (desktop) / faixa rolável (telas pequenas) */}
-      <aside className="lg:sticky lg:top-24 mb-6 lg:mb-0 bento-card p-3 lg:p-4 space-y-3">
-        <div className="flex items-center gap-3 px-1 lg:pb-3 lg:border-b">
-          <div className="w-11 h-11 rounded-xl bg-white p-1 border border-adminBlue/30 shadow-sm flex items-center justify-center shrink-0">
-            <img src="/logo.png" alt="Sociedade Cultural Cruzeiro do Sul" className="w-full h-full object-contain" />
+      <aside className="lg:sticky lg:top-24 mb-6 lg:mb-0 rounded-xl bg-chrome text-chrome-text border border-chrome-line p-3 lg:p-4 space-y-3">
+        <div className="flex items-center gap-3 px-1 lg:pb-3 lg:border-b border-chrome-line">
+          <div className="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+            <img src={project?.logo || '/logo.png'} alt={project?.name || ''} className="w-full h-full object-contain" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest text-adminBlue">Administração</p>
-            <p className="text-sm font-extrabold text-gray-900 leading-tight">Painel da Diretoria</p>
+            <p className="text-[10px] font-black uppercase tracking-widest text-chrome-accent">Administração</p>
+            <p className="text-sm font-extrabold leading-tight break-words">{project?.name}</p>
           </div>
         </div>
         <nav className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-visible scrollbar-none">
           {NAV_GROUPS.map((g) => (
             <div key={g.title} className="flex lg:flex-col gap-1 lg:mb-2">
-              <p className="hidden lg:block text-[10px] font-black uppercase tracking-widest text-gray-400 px-3 pt-2 pb-1">{g.title}</p>
+              <p className="hidden lg:block text-[10px] font-black uppercase tracking-widest text-gray-500 px-3 pt-2 pb-1">{g.title}</p>
               {g.items.map((it) => (
                 <button
                   key={it.tab}
@@ -773,19 +776,21 @@ export const AdminDashboard: React.FC = () => {
                   onClick={() => goTab(it.tab)}
                   className={`px-3 min-h-[42px] text-left text-[13px] font-extrabold rounded-xl whitespace-nowrap transition-all flex items-center gap-2.5 ${
                     activeTab === it.tab
-                      ? 'bg-adminBlue text-white shadow-md'
+                      ? 'bg-chrome-active text-chrome-accent shadow-sm'
                       : it.tab === 'NOTIFICATIONS'
-                      ? 'text-rose-700 bg-rose-50 hover:bg-rose-100'
-                      : 'text-gray-700 hover:bg-gray-100'
+                      ? 'text-rose-700 hover:bg-rose-50'
+                      : 'text-chrome-soft hover:bg-chrome-hover hover:text-chrome-text'
                   }`}
                 >
-                  <span aria-hidden className="text-base leading-none">{it.icon}</span>
+                  <MaterialIcon name={it.icon} />
                   {it.label}
                 </button>
               ))}
             </div>
           ))}
         </nav>
+        {/* a marca do programa só aparece quando o projeto não tem a dele */}
+        {!project?.logo && <img src={brandAsset('huginn', 'logo-claro.svg')} alt="Huginn" className="hidden lg:block h-32 mx-auto pt-2" />}
       </aside>
 
       <main className="min-w-0 space-y-8">
@@ -797,14 +802,14 @@ export const AdminDashboard: React.FC = () => {
           <div className="bento-card p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-extrabold text-gray-700 mb-1 flex items-center gap-1.5">
-                <Filter size={14} className="text-adminBlue" /> Filtrar por Professor
+                <Filter size={14} className="text-adminBlue" /> Filtrar por Colaborador
               </label>
               <select
                 value={selectedTeacherId}
                 onChange={(e) => setSelectedTeacherId(e.target.value)}
                 className="w-full p-3 rounded-2xl border text-xs font-bold bg-gray-50 focus:outline-none focus:ring-2 focus:ring-adminBlue"
               >
-                <option value="ALL">Todos os Professores</option>
+                <option value="ALL">Todos os Colaboradores</option>
                 {teachers
                   .filter((t) => t.role === 'TEACHER')
                   .map((t) => (
@@ -817,7 +822,7 @@ export const AdminDashboard: React.FC = () => {
 
             <div>
               <label className="block text-xs font-extrabold text-gray-700 mb-1 flex items-center gap-1.5">
-                <SchoolIcon size={14} className="text-adminBlue" /> Filtrar por Escola
+                <MapPin size={14} className="text-adminBlue" /> Filtrar por Local
               </label>
               <select
                 value={selectedSchoolId}
@@ -826,8 +831,8 @@ export const AdminDashboard: React.FC = () => {
               >
                 <option value="ALL">
                   {selectedTeacherId !== 'ALL'
-                    ? `Todas as Escolas do Professor (${availableSchools.length})`
-                    : 'Todas as Escolas Parceiras'}
+                    ? `Todos os Locais do Colaborador (${availableSchools.length})`
+                    : 'Todos os Locais Parceiros'}
                 </option>
                 {availableSchools.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -842,41 +847,41 @@ export const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Left Column: Vertical Stacked Metric Cards */}
             <div className="space-y-4">
-              <div className="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-5 rounded-3xl shadow-lg space-y-2">
+              <div className="bg-gradient-to-br from-indigo-600 to-indigo-700 text-white p-5 rounded-3xl shadow-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">
                     Total Alunos
                   </span>
-                  <BarChart3 size={24} className="text-emerald-200" />
+                  <BarChart3 size={24} className="text-indigo-200" />
                 </div>
                 <h4 className="text-3xl font-black">
                   {filteredSchools.reduce((acc, s) => acc + (s._count?.students || 0), 0)}
                 </h4>
-                <p className="text-xs text-emerald-100 font-medium">Alunos Beneficiados nas Oficinas</p>
+                <p className="text-xs text-indigo-100 font-medium">Alunos Beneficiados nas Oficinas</p>
               </div>
 
-              <div className="bg-gradient-to-br from-indigo-600 to-purple-700 text-white p-5 rounded-3xl shadow-lg space-y-2">
+              <div className="bg-gradient-to-br from-[#4A6285] to-[#3D5270] text-white p-5 rounded-3xl shadow-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">
-                    Escolas Atendidas
+                    Locais Atendidos
                   </span>
-                  <SchoolIcon size={24} className="text-indigo-200" />
+                  <MapPin size={24} className="text-indigo-200" />
                 </div>
                 <h4 className="text-3xl font-black">{filteredSchools.length}</h4>
                 <p className="text-xs text-indigo-100 font-medium">Polos Institucionais Ativos</p>
               </div>
 
-              <div className="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-5 rounded-3xl shadow-lg space-y-2">
+              <div className="bg-gradient-to-br from-gray-500 to-gray-600 text-white p-5 rounded-3xl shadow-lg space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-black uppercase tracking-wider bg-white/20 px-3 py-1 rounded-full backdrop-blur-md">
-                    Professores Ativos
+                    Colaboradores Ativos
                   </span>
-                  <Users size={24} className="text-amber-200" />
+                  <Users size={24} className="text-gray-200" />
                 </div>
                 <h4 className="text-3xl font-black">
                   {teachers.filter((t) => t.role === 'TEACHER').length}
                 </h4>
-                <p className="text-xs text-amber-100 font-medium">Docentes em Campo</p>
+                <p className="text-xs text-gray-200 font-medium">Equipe em Campo</p>
               </div>
             </div>
 
@@ -921,7 +926,7 @@ export const AdminDashboard: React.FC = () => {
                     </span>
                     <button
                       type="button"
-                      className="p-2 bg-adminBlue text-white rounded-full hover:bg-black transition shadow"
+                      className="p-2 bg-adminBlue text-white rounded-full hover:bg-gray-700 transition shadow"
                     >
                       <ChevronRight size={16} />
                     </button>
@@ -955,26 +960,34 @@ export const AdminDashboard: React.FC = () => {
               }}
               className="px-5 py-3 rounded-full bg-adminBlue text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg hover:opacity-95 transition shrink-0"
             >
-              <Plus size={16} /> Cadastrar Evento Coletivo (Multi-Escolas)
+              <Plus size={16} /> Cadastrar Evento Coletivo (Multi-Locais)
             </button>
           </div>
 
           <InteractiveCalendar events={globalEvents} />
+          {globalEvents.length === 0 && <Watermark className="h-40" />}
         </div>
       )}
 
       {activeTab === 'TEACHERS' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h3 className="text-xl font-extrabold text-gray-900">Gestão de Professores</h3>
+            <h3 className="text-xl font-extrabold text-gray-900">Gestão de Colaboradores</h3>
             <button
               type="button"
               onClick={() => setShowAddTeacher(true)}
               className="bento-pill-btn px-5 py-2.5 text-xs flex items-center gap-2"
             >
-              <Plus size={16} /> Cadastrar Professor
+              <Plus size={16} /> Cadastrar Colaborador
             </button>
           </div>
+
+          {teachers.filter((t) => t.role === 'TEACHER').length === 0 && (
+            <div className="py-10 text-center space-y-4">
+              <p className="text-sm font-bold text-gray-500">Nenhum colaborador cadastrado.</p>
+              <Watermark className="h-48" />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {teachers.filter((t) => t.role === 'TEACHER').map((teacher) => (
@@ -1019,15 +1032,22 @@ export const AdminDashboard: React.FC = () => {
       {activeTab === 'SCHOOLS' && (
         <div className="space-y-6">
           <div className="flex justify-between items-center">
-            <h3 className="text-xl font-extrabold text-gray-900">Gestão de Escolas</h3>
+            <h3 className="text-xl font-extrabold text-gray-900">Gestão de Locais</h3>
             <button
               type="button"
               onClick={() => setShowAddSchool(true)}
               className="bento-pill-btn px-5 py-2.5 text-xs flex items-center gap-2"
             >
-              <Plus size={16} /> Cadastrar Escola
+              <Plus size={16} /> Cadastrar Local
             </button>
           </div>
+
+          {schools.length === 0 && (
+            <div className="py-10 text-center space-y-4">
+              <p className="text-sm font-bold text-gray-500">Nenhum local cadastrado.</p>
+              <Watermark className="h-48" />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {schools.map((school) => (
@@ -1058,7 +1078,7 @@ export const AdminDashboard: React.FC = () => {
                   <SchoolActions school={school} onChanged={fetchData} />
                   <button
                     type="button"
-                    className="p-2 bg-adminBlue text-white rounded-full hover:bg-black transition shadow"
+                    className="p-2 bg-adminBlue text-white rounded-full hover:bg-gray-700 transition shadow"
                   >
                     <ChevronRight size={16} />
                   </button>
@@ -1077,11 +1097,17 @@ export const AdminDashboard: React.FC = () => {
               <FileSpreadsheet className="text-indigo-600" /> Auditoria e Controle de Respostas Administrativas
             </h3>
             <p className="text-xs text-indigo-800 font-medium">
-              Audite respostas enviadas pelos professores, questionar itens específicos, resetar relatórios para revisão e excluir mídias incorretas.
+              Audite respostas enviadas pelos colaboradores, questionar itens específicos, resetar relatórios para revisão e excluir mídias incorretas.
             </p>
           </div>
 
           <div className="space-y-4">
+            {schools.length === 0 && (
+              <div className="py-10 text-center space-y-4">
+              <p className="text-sm font-bold text-gray-500">Nenhum relatório para auditar ainda.</p>
+              <Watermark className="h-48" />
+            </div>
+            )}
             {schools.map((school: any) => {
               const reports = school.monthlyReports || [];
               const rehearsals = school.rehearsalPhotos || [];
@@ -1114,7 +1140,10 @@ export const AdminDashboard: React.FC = () => {
                     </h5>
 
                     {reports.length === 0 ? (
-                      <p className="text-xs text-gray-400 italic">Nenhum relatório criado ainda para esta escola.</p>
+                      <div className="space-y-2">
+                        <p className="text-xs text-gray-400 italic">Nenhum relatório criado ainda para este local.</p>
+                        <Watermark className="h-28" />
+                      </div>
                     ) : (
                       reports.map((report: any) => (
                         <div key={report.id} className="p-4 rounded-2xl bg-gray-50 border space-y-3">
@@ -1168,7 +1197,7 @@ export const AdminDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenAuditLogs(report.id)}
-                                className="px-3 py-1.5 rounded-full bg-charcoal hover:bg-black text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1 cursor-pointer"
+                                className="px-3 py-1.5 rounded-full bg-charcoal hover:bg-gray-700 text-white text-xs font-extrabold shadow-xs transition flex items-center gap-1 cursor-pointer"
                               >
                                 📜 Histórico
                               </button>
@@ -1220,7 +1249,7 @@ export const AdminDashboard: React.FC = () => {
               <FileText className="text-indigo-600" /> Gerenciador Dinâmico de Questionários e Formulários
             </h3>
             <p className="text-xs text-indigo-800 font-medium mt-1">
-              Crie, edite, reordene e exclua perguntas personalizadas para os Relatórios Mensais dos professores.
+              Crie, edite, reordene e exclua perguntas personalizadas para os Relatórios Mensais dos colaboradores.
             </p>
           </div>
 
@@ -1270,12 +1299,12 @@ export const AdminDashboard: React.FC = () => {
                   onChange={(e) => setNewQRequired(e.target.checked)}
                   className="w-4 h-4 rounded text-adminBlue focus:ring-adminBlue"
                 />
-                Resposta de preenchimento obrigatório pelo professor
+                Resposta de preenchimento obrigatório pelo colaborador
               </label>
 
               <button
                 type="submit"
-                className="px-6 py-3 rounded-full bg-adminBlue hover:bg-black text-white text-xs font-extrabold shadow-md transition"
+                className="px-6 py-3 rounded-full bg-adminBlue hover:bg-gray-700 text-white text-xs font-extrabold shadow-md transition"
               >
                 + Adicionar Pergunta
               </button>
@@ -1290,7 +1319,8 @@ export const AdminDashboard: React.FC = () => {
 
             {customQuestions.length === 0 ? (
               <div className="p-8 text-center bg-gray-50 rounded-2xl border border-dashed text-xs text-gray-400 font-bold">
-                Nenhuma pergunta personalizada cadastrada. As perguntas padrão do relatório serão exibidas aos professores.
+                Nenhuma pergunta personalizada cadastrada. As perguntas padrão do relatório serão exibidas aos colaboradores.
+                <Watermark className="h-32 mt-4" />
               </div>
             ) : (
               <div className="space-y-2">
@@ -1352,14 +1382,14 @@ export const AdminDashboard: React.FC = () => {
       {activeTab === 'NOTIFICATIONS' && (
         <div className="space-y-6 animate-fadeIn">
           {/* Header Banner */}
-          <div className="bento-card p-6 bg-rose-950 text-white border border-rose-700/80 shadow-xl space-y-3">
+          <div className="bento-card p-6 bg-rose-800 text-white border border-rose-700/80 shadow-xl space-y-3">
             <div className="flex items-center gap-3">
               <div className="p-3 bg-rose-500 text-white rounded-2xl shrink-0 shadow-lg">
                 <AlertTriangle size={26} />
               </div>
               <div>
-                <span className="text-[10px] font-black uppercase tracking-widest text-rose-300 bg-rose-950/80 px-3 py-1 rounded-full border border-rose-800">
-                  Monitoramento Preventivo de Evasão Escolar
+                <span className="text-[10px] font-black uppercase tracking-widest text-rose-300 bg-rose-900/60 px-3 py-1 rounded-full border border-rose-800">
+                  Monitoramento Preventivo de Evasão
                 </span>
                 <h3 className="text-xl font-black text-white mt-1">
                   Central de Alertas & Notificações da Rede
@@ -1383,7 +1413,7 @@ export const AdminDashboard: React.FC = () => {
               </div>
 
               <div className="bento-card p-5 bg-amber-50 border border-amber-200 text-center space-y-1">
-                <span className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider block">Escolas com Ocorrências</span>
+                <span className="text-[11px] font-extrabold text-amber-800 uppercase tracking-wider block">Locais com Ocorrências</span>
                 <p className="text-3xl font-black text-amber-950">{alertsSummary.schoolsWithRiskCount} / {alertsSummary.totalSchoolsCount}</p>
                 <span className="text-[10px] text-amber-700 font-bold block">Polos afetados</span>
               </div>
@@ -1393,7 +1423,7 @@ export const AdminDashboard: React.FC = () => {
                 <p className="text-3xl font-black text-indigo-950">
                   {alertsSummary.schoolsSummary?.filter((s: any) => s.hasPendingReport).length || 0}
                 </p>
-                <span className="text-[10px] text-indigo-700 font-bold block">Aguardando envio do professor</span>
+                <span className="text-[10px] text-indigo-700 font-bold block">Aguardando envio do colaborador</span>
               </div>
             </div>
           )}
@@ -1409,7 +1439,7 @@ export const AdminDashboard: React.FC = () => {
                     <div>
                       <h4 className="text-base font-black text-gray-950">{school.schoolName}</h4>
                       <p className="text-xs text-gray-500 font-medium">
-                        Professores Responsáveis: {school.assignedTeachers.map((t: any) => t.name).join(', ') || 'Nenhum'}
+                        Colaboradores Responsáveis: {school.assignedTeachers.map((t: any) => t.name).join(', ') || 'Nenhum'}
                       </p>
                     </div>
 
@@ -1482,7 +1512,7 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleExportSchoolPDF}
-                  className="px-4 py-2 rounded-full bg-adminBlue hover:bg-black text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition"
+                  className="px-4 py-2 rounded-full bg-adminBlue hover:bg-gray-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition"
                 >
                   <FileSpreadsheet size={16} /> Exportar Ficha em PDF
                 </button>
@@ -1504,7 +1534,7 @@ export const AdminDashboard: React.FC = () => {
                 {/* Dados da Escola */}
                 <div className="bg-gray-50 p-4 rounded-2xl border space-y-2">
                   <h4 className="text-xs font-extrabold text-gray-900 uppercase tracking-wider border-b pb-1">
-                    1. Dados Institucionais da Escola
+                    1. Dados Institucionais do Local
                   </h4>
                   <div className="text-xs space-y-1 text-gray-700 font-medium">
                     <p><strong>Nome Oficial:</strong> {detailedSchoolData.school?.name}</p>
@@ -1515,13 +1545,13 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Card do Professor Responsável */}
+                {/* Card do Colaborador Responsável */}
                 <div className="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-200 space-y-2">
                   <h4 className="text-xs font-extrabold text-indigo-950 uppercase tracking-wider border-b border-indigo-200 pb-1">
-                    Card do Professor Responsável
+                    Card do Colaborador Responsável
                   </h4>
                   {detailedSchoolData.assignedTeachers?.length === 0 ? (
-                    <p className="text-xs text-indigo-700 italic">Nenhum professor vinculado ainda.</p>
+                    <p className="text-xs text-indigo-700 italic">Nenhum colaborador vinculado ainda.</p>
                   ) : (
                     detailedSchoolData.assignedTeachers.map((t: any) => (
                       <div key={t.id} className="flex items-center gap-3 bg-white p-3 rounded-xl border shadow-sm">
@@ -1547,7 +1577,7 @@ export const AdminDashboard: React.FC = () => {
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 px-2 gap-3">
                   <div>
                     <h3 className="text-lg font-bold text-slate-900">Público Atendido & Frequência</h3>
-                    <p className="text-sm text-slate-500">Métricas consolidadas de atendimento e engajamento escolar</p>
+                    <p className="text-sm text-slate-500">Métricas consolidadas de atendimento e engajamento do local</p>
                   </div>
 
                   <ButtonGroup size="sm" variant="secondary">
@@ -1587,7 +1617,7 @@ export const AdminDashboard: React.FC = () => {
                       label: "Presenças em ensaios",
                       value: `${totalAttended}`,
                       numericValue: totalAttended,
-                      fill: "#00b8d9",
+                      fill: "rgb(var(--marca-600))",
                     },
                   ];
 
@@ -1681,7 +1711,7 @@ export const AdminDashboard: React.FC = () => {
                 </h4>
 
                 {detailedSchoolData.events?.length === 0 ? (
-                  <p className="text-xs text-gray-400 italic text-center py-2">Nenhum evento registrado para esta escola.</p>
+                  <p className="text-xs text-gray-400 italic text-center py-2">Nenhum evento registrado para este local.</p>
                 ) : (
                   <div className="space-y-2">
                     {detailedSchoolData.events?.map((ev: any) => (
@@ -1712,7 +1742,7 @@ export const AdminDashboard: React.FC = () => {
                 onClick={() => setDetailedSchoolData(null)}
                 className="px-6 py-2.5 rounded-full font-bold text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
               >
-                Fechar Detalhes da Escola
+                Fechar Detalhes do Local
               </button>
             </div>
           </div>
@@ -1837,7 +1867,7 @@ export const AdminDashboard: React.FC = () => {
       {showAddTeacher && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-bento-lg p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h3 className="text-xl font-extrabold text-gray-900">Cadastrar Professor</h3>
+            <h3 className="text-xl font-extrabold text-gray-900">Cadastrar Colaborador</h3>
             <form onSubmit={handleCreateTeacher} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-gray-700 mb-1">Nome Completo *</label>
@@ -1909,7 +1939,7 @@ export const AdminDashboard: React.FC = () => {
             </div>
             <h3 className="text-xl font-extrabold text-gray-900">Primeiro Acesso Gerado!</h3>
             <p className="text-xs text-gray-600 font-medium">
-              Envie as credenciais abaixo ao professor. A redefinição de senha será obrigatória no primeiro login.
+              Envie as credenciais abaixo ao colaborador. A redefinição de senha será obrigatória no primeiro login.
             </p>
             <div className="bg-gray-100 p-4 rounded-2xl text-left space-y-1 font-mono text-xs">
               <p><strong>CPF Login:</strong> {tempPasswordModal.cpf}</p>
@@ -1931,10 +1961,10 @@ export const AdminDashboard: React.FC = () => {
       {showAddSchool && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-bento-lg p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-xl font-extrabold text-gray-900">Cadastrar Escola Parceira</h3>
+            <h3 className="text-xl font-extrabold text-gray-900">Cadastrar Local Parceiro</h3>
             <form onSubmit={handleCreateSchool} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-gray-700 mb-1">Nome da Escola *</label>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Nome do Local *</label>
                 <input
                   type="text"
                   required
@@ -1982,7 +2012,7 @@ export const AdminDashboard: React.FC = () => {
                     type="email"
                     value={schoolEmail}
                     onChange={(e) => setSchoolEmail(e.target.value)}
-                    placeholder="escola@educacao.sp.gov.br"
+                    placeholder="contato@local.org.br"
                     className="w-full p-3 rounded-xl border text-sm font-medium focus:ring-2 focus:ring-adminBlue focus:outline-none"
                   />
                 </div>
@@ -2011,7 +2041,7 @@ export const AdminDashboard: React.FC = () => {
                   type="submit"
                   className="flex-1 py-3 rounded-full text-xs font-bold text-white bg-adminBlue"
                 >
-                  Cadastrar Escola
+                  Cadastrar Local
                 </button>
               </div>
             </form>
@@ -2023,8 +2053,8 @@ export const AdminDashboard: React.FC = () => {
       {linkingTeacherId && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-bento-lg p-6 max-w-md w-full space-y-4 shadow-2xl">
-            <h3 className="text-xl font-extrabold text-gray-900">Vincular Escolas ao Professor</h3>
-            <p className="text-xs text-gray-500 font-medium">Selecione quais polos este professor poderá gerenciar.</p>
+            <h3 className="text-xl font-extrabold text-gray-900">Vincular Locais ao Colaborador</h3>
+            <p className="text-xs text-gray-500 font-medium">Selecione quais polos este colaborador poderá gerenciar.</p>
             <div className="space-y-2 max-h-60 overflow-y-auto">
               {schools.map((school) => {
                 const isLinked = linkedSchoolIds.includes(school.id);
@@ -2100,6 +2130,7 @@ export const AdminDashboard: React.FC = () => {
             ) : auditLogsList.length === 0 ? (
               <div className="p-8 text-center text-xs text-gray-400 italic">
                 Nenhum evento registrado ainda para este relatório.
+                <Watermark className="h-24 mt-4" />
               </div>
             ) : (
               <div className="space-y-4 overflow-y-auto pr-1 flex-1">
@@ -2139,7 +2170,7 @@ export const AdminDashboard: React.FC = () => {
                                 : 'bg-indigo-100 text-indigo-900'
                             }`}
                           >
-                            {log.userRole === 'ADMIN' ? 'Diretoria / Admin' : 'Professor'}
+                            {log.userRole === 'ADMIN' ? 'Diretoria / Admin' : 'Colaborador'}
                           </span>
                           <span className="text-gray-400">
                             {new Date(log.createdAt).toLocaleString('pt-BR')}
@@ -2159,7 +2190,7 @@ export const AdminDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setAuditLogsModalReportId(null)}
-                className="px-6 py-2.5 rounded-full bg-gray-900 hover:bg-black text-white text-xs font-bold transition"
+                className="px-6 py-2.5 rounded-full bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold transition"
               >
                 Concluído
               </button>
@@ -2179,6 +2210,7 @@ export const AdminDashboard: React.FC = () => {
               eventDate={selectedCertificateData.eventDate}
               eventLocation={selectedCertificateData.eventLocation}
               instructorName={selectedCertificateData.instructorName}
+              projectName={project?.name}
               hash={selectedCertificateData.hash}
               attendanceRate={selectedCertificateData.attendanceRate}
               onClose={() => setSelectedCertificateData(null)}

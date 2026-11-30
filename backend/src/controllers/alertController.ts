@@ -41,7 +41,7 @@ export const createAlert = async (req: AuthRequest, res: Response) => {
   try {
     if (teacherId) {
       const t = await prisma.user.findUnique({ where: { id: teacherId } });
-      if (!t) return res.status(400).json({ error: 'Professor não encontrado' });
+      if (!t) return res.status(400).json({ error: 'Colaborador não encontrado' });
     }
     const alert = await prisma.adminAlert.create({
       data: {

@@ -235,7 +235,7 @@ export const InteractiveCalendar: React.FC<InteractiveCalendarProps> = ({ events
             )}
             {selectedEvent.school?.name && (
               <p className="flex items-center gap-2">
-                <span className="font-bold text-gray-900">Escola:</span>
+                <span className="font-bold text-gray-900">Local:</span>
                 <span className="bg-gray-100 px-2.5 py-0.5 rounded-full font-bold text-xs">{selectedEvent.school.name}</span>
               </p>
             )}

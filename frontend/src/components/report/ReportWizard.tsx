@@ -45,7 +45,7 @@ const IMPACT_OPTIONS = [
   'Maior sincronia entre os naipes.',
   'Mais disciplina, concentração e comprometimento da turma.',
   'Preparação para as próximas apresentações em andamento.',
-  'Interesse e participação da comunidade escolar.',
+  'Interesse e participação da comunidade.',
   'Aumento da procura por vagas no projeto.'
 ];
 
@@ -54,7 +54,7 @@ const MONITORING_OPTIONS = [
   'Controle de frequência por chamada em todos os encontros.',
   'Avaliação por audições e exercícios práticos de coordenação, ritmo e noção auditiva.',
   'Observação individual de postura, marcha e resistência.',
-  'Contato com a coordenação da escola em caso de faltas seguidas.',
+  'Contato com a coordenação do local em caso de faltas seguidas.',
   'Conversa periódica com a direção e a equipe pedagógica.',
   'Registro fotográfico dos ensaios e das apresentações.'
 ];
@@ -62,7 +62,7 @@ const MONITORING_OPTIONS = [
 // Pergunta 5 (se houve dificuldades): frases completas
 const DIFFICULTY_OPTIONS = [
   'Espaço para o ensaio indisponível ou inadequado em alguns dias.',
-  'Conflito de horário com outras atividades da escola.',
+  'Conflito de horário com outras atividades do local.',
   'Faltas frequentes de alguns alunos.',
   'Falta ou desgaste de instrumentos e materiais.',
   'Indisciplina ou dispersão da turma em alguns encontros.',
@@ -71,7 +71,7 @@ const DIFFICULTY_OPTIONS = [
 
 // Pergunta 6 (soluções): frases completas
 const SOLUTION_OPTIONS = [
-  'Alinhamento do espaço e do horário com a direção da escola.',
+  'Alinhamento do espaço e do horário com a direção do local.',
   'Reposição dos ensaios perdidos em outro dia.',
   'Contato com a coordenação e com os responsáveis dos alunos faltosos.',
   'Reorganização dos instrumentos e materiais disponíveis.',
@@ -766,7 +766,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
 
               <div className="rounded-2xl bg-white border border-gray-200 divide-y divide-gray-100 mb-5">
                 {[
-                  ['Escola', p.schoolName],
+                  ['Local', p.schoolName],
                   ['Mês', p.monthText],
                   ['Alunos', `${p.summary.totalStudents} (${p.summary.boys} meninos, ${p.summary.girls} meninas)`],
                   ['Presenças / faltas', `${p.summary.totalPresences} / ${p.summary.totalAbsences}`],

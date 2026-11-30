@@ -21,13 +21,23 @@ function resolveJwtSecret(): string {
   return crypto.randomBytes(48).toString('hex');
 }
 
+/** Segredo compartilhado com o Janus: assina a entrada dos usuários e autoriza a gestão dos projetos. */
+function resolveJanusSecret(): string {
+  const secret = process.env.JANUS_SHARED_SECRET;
+  if (secret && secret.length >= 32) return secret;
+  if (isProduction) throw new Error('JANUS_SHARED_SECRET não definido (mínimo 32 caracteres).');
+  console.warn('⚠️  JANUS_SHARED_SECRET ausente — a entrada pelo Janus não vai funcionar.');
+  return crypto.randomBytes(48).toString('hex');
+}
+
 export const ENV = {
   PORT: process.env.PORT || 4000,
   NODE_ENV: process.env.NODE_ENV || 'development',
   IS_PRODUCTION: isProduction,
   DATABASE_URL: process.env.DATABASE_URL || '',
   JWT_SECRET: resolveJwtSecret(),
-  INITIAL_ADMIN_PASSWORD: process.env.INITIAL_ADMIN_PASSWORD || '',
+  JANUS_SHARED_SECRET: resolveJanusSecret(),
+  JANUS_URL: process.env.JANUS_URL || 'http://localhost:3000',
   // Gerador de relatórios no padrão SCCS (skill em backend/sccs-docs, executada com Python + Playwright)
   SCCS_DOCS_DIR: process.env.SCCS_DOCS_DIR || path.join(process.cwd(), 'sccs-docs'),
   PYTHON_BIN: process.env.PYTHON_BIN || (process.platform === 'win32' ? 'python' : 'python3'),
