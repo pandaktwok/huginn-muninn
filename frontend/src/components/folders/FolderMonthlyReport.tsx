@@ -20,6 +20,7 @@ import {
 import { api, isOnline, API_ORIGIN } from '../../lib/api';
 import { ReportWizard } from '../report/ReportWizard';
 import { buildAttendanceSummary, isInMonth, monthLabel, toMonthYear } from '../../lib/reportStats';
+import { projectQuestions, questionOn, reportFileName, useProjectConfig } from '../../lib/projectConfig';
 
 const daysLeftInMonthFrom = (now: Date) => new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
 
@@ -42,6 +43,8 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
 }) => {
   // Wizard view state
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  // Perguntas, módulos e área do projeto, como o Janus configurou
+  const config = useProjectConfig();
   const daysLeftInMonth = daysLeftInMonthFrom(new Date());
   const [currentStep, setCurrentStep] = useState(1);
 
@@ -207,6 +210,11 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
             } catch (e) {}
           }
         }
+        // Público informado no cadastro do evento entra como sugestão (o que foi salvo no relatório vale mais).
+        const fromEvents = Object.fromEntries(
+          events.filter((e: any) => e.publicCount).map((e: any) => [e.id, Number(e.publicCount)])
+        );
+        setEventPublicCounts((prev) => ({ ...fromEvents, ...prev }));
       }
     } catch (err) {
       console.error('Error fetching monthly report data:', err);
@@ -259,9 +267,9 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
 
   const validateReport = (isSilentAutoFill = false) => {
     let focus = activitiesFocus.trim();
-    if (!focus) {
+    if (!focus && questionOn(config, 'atividades')) {
       if (isSilentAutoFill) {
-        focus = 'Ensaios semanais focados em aprimoramento técnico e pedagógico dos alunos.';
+        focus = config.area === 'musica' ? 'Ensaios semanais focados em aprimoramento técnico e pedagógico dos alunos.' : 'Encontros regulares com as atividades planejadas para o mês.';
         setActivitiesFocus(focus);
       } else {
         alert('Campo Obrigatório: Responda qual foi o foco dos ensaios na Seção 1.');
@@ -269,7 +277,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
       }
     }
     let impact = impactIndicators.trim();
-    if (!impact) {
+    if (!impact && questionOn(config, 'indicadores')) {
       if (isSilentAutoFill) {
         impact = 'Avanço na disciplina, postura e engajamento da comunidade.';
         setImpactIndicators(impact);
@@ -279,7 +287,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
       }
     }
     let evalText = monitoringEvaluation.trim();
-    if (!evalText) {
+    if (!evalText && questionOn(config, 'monitoramento')) {
       if (isSilentAutoFill) {
         evalText = 'Monitoramento realizado via controle diário de presenças e curadoria de fotos.';
         setMonitoringEvaluation(evalText);
@@ -288,7 +296,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
         return false;
       }
     }
-    if (hasDifficulties) {
+    if (hasDifficulties && questionOn(config, 'dificuldades')) {
       if (!difficultiesDetails.trim()) {
         if (isSilentAutoFill) {
           setDifficultiesDetails(STANDARD_NO_DIFFICULTIES_TEXT);
@@ -297,7 +305,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           return false;
         }
       }
-      if (!achievedResults.trim()) {
+      if (!achievedResults.trim() && questionOn(config, 'resultados')) {
         if (isSilentAutoFill) {
           setAchievedResults(STANDARD_SOLUTIONS_NO_NEED_TEXT);
         } else {
@@ -390,6 +398,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
     try {
       if (isOnline()) {
         await api.post('/reports/monthly', {
+          finalize: true,
           schoolId,
           monthYear,
           projectTitle,
@@ -410,7 +419,8 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           customAnswers
         });
       }
-      alert('Relatório Mensal salvo e parametrizado com sucesso!');
+      setReportStatus('SUBMITTED');
+      alert('Relatório enviado para a coordenação.');
       onComplete(true);
     } catch (err) {
       console.error('Error saving report:', err);
@@ -466,8 +476,8 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
     const photoSources = [
       ...selectedRehearsalList.map((p) => ({
         url: p.photoUrl as string,
-        group: 'Ensaios',
-        title: `Ensaio · ${schoolNameFormatted}`,
+        group: config.area === 'musica' ? 'Ensaios' : 'Encontros',
+        title: `${config.area === 'musica' ? 'Ensaio' : 'Encontro'} · ${schoolNameFormatted}`,
         when: fmtWhen(p.originalTimestamp || p.date || p.createdAt),
       })),
       ...selectedEventPhotoList.map(({ photo, event }) => ({
@@ -482,13 +492,18 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
 
     return {
       payload: {
+        schoolId,
         monthLabel: referenceMonthLabel.trim() || monthLabel(monthYear),
         schoolName: schoolNameFormatted,
         directorName: schoolData?.directorName || '',
         instructorName: instructorNameFormatted,
         locationCityDate,
         nominataColumns,
-        extras: customQuestions
+        // Perguntas do projeto (Janus) e da coordenação (Questionários), com o título de cada uma.
+        extras: [
+          ...projectQuestions(config).map((q) => ({ id: `janus-${q.id}`, title: q.title })),
+          ...customQuestions,
+        ]
           .map((q) => ({ title: q.title, answer: customAnswers[q.id]?.answer || '' }))
           .filter((x) => x.answer.trim()),
         texts: {
@@ -511,7 +526,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
         encounters: summary.perSession.map((s) => ({
           dateShort: fmtShortDate(s.session.date),
           dateFull: fmtFullDate(s.session.date),
-          category: s.session.category || 'Ensaio',
+          category: config.area !== 'musica' && (s.session.category || 'Ensaio') === 'Ensaio' ? 'Encontro' : s.session.category || 'Ensaio',
           present: s.present,
           absent: s.absent,
           rate: s.rate
@@ -528,7 +543,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
         events: eventSessions.map((e) => ({
           name: e.name,
           dateFull: fmtFullDate(e.date),
-          publicCount: eventPublicCounts[e.id] || 0
+          publicCount: eventPublicCounts[e.id] || Number(e.publicCount) || 0
         })),
         photos
       },
@@ -564,7 +579,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
       } else {
         const a = document.createElement('a');
         a.href = url;
-        a.download = `Relatorio_${schoolNameFormatted.replace(/[^a-zA-Z0-9_-]+/g, '_')}_${monthYear}.pdf`;
+        a.download = reportFileName(config.name || projectTitle, schoolNameFormatted, referenceMonthLabel.trim() || monthLabel(monthYear));
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10000);
       }
@@ -788,13 +803,15 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           {/* Quick Metrics Bar */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-indigo-200/60">
             <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
-              <span className="text-[10px] font-bold text-gray-500 block uppercase">Ensaios no Mês</span>
-              <span className="text-lg font-black text-gray-900">{rehearsalPhotos.length}</span>
+              <span className="text-[10px] font-bold text-gray-500 block uppercase">Encontros no mês</span>
+              <span className="text-lg font-black text-gray-900">{summary.perSession.length}</span>
             </div>
-            <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
-              <span className="text-[10px] font-bold text-gray-500 block uppercase">Eventos no Mês</span>
-              <span className="text-lg font-black text-gray-900">{eventSessions.length}</span>
-            </div>
+            {config.modules.eventos && (
+              <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
+                <span className="text-[10px] font-bold text-gray-500 block uppercase">Eventos no mês</span>
+                <span className="text-lg font-black text-gray-900">{eventSessions.length}</span>
+              </div>
+            )}
             <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Fotos Selecionadas</span>
               <span className="text-lg font-black text-indigo-700">
@@ -889,8 +906,9 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           officialUrl={officialUrl}
           officialError={officialError}
           onGenerate={() => generateOfficial('preview').catch(() => {})}
-          downloadName={`Relatorio_${schoolNameFormatted.replace(/[^a-zA-Z0-9_-]+/g, '_')}_${monthYear}.pdf`}
+          downloadName={reportFileName(config.name || projectTitle, schoolNameFormatted, referenceMonthLabel.trim() || monthLabel(monthYear))}
           onSaveDraft={saveDraftSilently}
+          config={config}
           onFinish={async () => {
             await handleSaveReport();
             setIsWizardOpen(false);

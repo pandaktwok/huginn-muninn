@@ -12,6 +12,7 @@ import { currentMonthYear, statsToMarkdown } from '../services/statsService.js';
 import { buildAnnual, annualToMarkdown } from '../services/annualService.js';
 import { generateSpecPdf, SccsReportError } from '../services/sccsReportService.js';
 import { buildMonthlyNetworkSpec, buildAnnualNetworkSpec } from '../services/networkReportSpec.js';
+import { getProjectConfig } from '../services/projectConfig.js';
 
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const fail = (res: Response, err: any, msg: string, code = 500) => {
@@ -158,15 +159,22 @@ export const disconnectDrive = async (_req: AuthRequest, res: Response) => {
 // ---------- PDFs oficiais da rede (padrão SCCS) ----------
 const sendPdf = (res: Response, pdf: Buffer, name: string) => {
   res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+  const ascii = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_');
+  res.setHeader('Content-Disposition', `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`);
+  res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
   return res.send(pdf);
 };
+
+/** Relatorio-geral_<Projeto>_<período>.pdf */
+const fileName = (kind: string, project: string, period: string) =>
+  [kind, project.replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_').slice(0, 50), period].filter(Boolean).join('_') + '.pdf';
 
 export const monthlyPdf = async (req: AuthRequest, res: Response) => {
   const month = String(req.query.month || currentMonthYear());
   if (!YM.test(month)) return res.status(400).json({ error: 'Mês inválido (use AAAA-MM)' });
   try {
-    return sendPdf(res, await generateSpecPdf(buildMonthlyNetworkSpec(await getMonthStats(month))), `relatorio-geral-${month}.pdf`);
+    const config = await getProjectConfig();
+    return sendPdf(res, await generateSpecPdf(buildMonthlyNetworkSpec(await getMonthStats(month)), config), fileName('Relatorio-geral', config.name, month));
   } catch (e) {
     const code = e instanceof SccsReportError ? e.status : 500;
     return fail(res, e, 'Erro ao gerar o PDF do mês', code === 500 ? 500 : code);
@@ -176,7 +184,8 @@ export const monthlyPdf = async (req: AuthRequest, res: Response) => {
 export const annualPdf = async (req: AuthRequest, res: Response) => {
   const year = parseInt(String(req.query.year || new Date().getFullYear()), 10);
   try {
-    return sendPdf(res, await generateSpecPdf(buildAnnualNetworkSpec(await buildAnnual(year))), `relatorio-anual-${year}.pdf`);
+    const config = await getProjectConfig();
+    return sendPdf(res, await generateSpecPdf(buildAnnualNetworkSpec(await buildAnnual(year)), config), fileName('Relatorio-anual', config.name, String(year)));
   } catch (e) {
     const code = e instanceof SccsReportError ? e.status : 500;
     return fail(res, e, 'Erro ao gerar o PDF do ano', code === 500 ? 500 : code);

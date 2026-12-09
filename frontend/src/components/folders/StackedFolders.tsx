@@ -7,6 +7,7 @@ import { FolderEvents } from './FolderEvents';
 import { FolderMonthlyReport } from './FolderMonthlyReport';
 import { api, isOnline } from '../../lib/api';
 import { BottomSheet } from '../common/BottomSheet';
+import { useProjectConfig, visitKey } from '../../lib/projectConfig';
 
 interface StackedFoldersProps {
   schoolId: string;
@@ -16,6 +17,10 @@ interface StackedFoldersProps {
 
 export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, schoolName, onBackToSchools }) => {
   const [activeFolder, setActiveFolder] = useState<number | null>(null);
+  // Módulos escolhidos no Janus: sem chamada, a visita pede só as fotos; sem eventos, a pasta some.
+  const config = useProjectConfig();
+  const useChamada = config.modules.chamada;
+  const useEventos = config.modules.eventos;
 
   // Visit Lifecycle State
   const [isVisitStarted, setIsVisitStarted] = useState(false);
@@ -27,9 +32,9 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
   const [photosDone, setPhotosDone] = useState(false);
 
   useEffect(() => {
-    const storedStart = localStorage.getItem(`visit_started_${schoolId}`);
-    const storedCompleted = localStorage.getItem(`visit_completed_${schoolId}`);
-    const storedEnd = localStorage.getItem(`visit_ended_time_${schoolId}`);
+    const storedStart = localStorage.getItem(visitKey('started', schoolId));
+    const storedCompleted = localStorage.getItem(visitKey('completed', schoolId));
+    const storedEnd = localStorage.getItem(visitKey('ended_time', schoolId));
 
     if (storedEnd) {
       const time = new Date(storedEnd).getTime();
@@ -41,7 +46,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
       setIsVisitStarted(true);
     } else if (storedStart) {
       setIsVisitStarted(true);
-      setActiveFolder(1); // Open first unlocked module by default
+      setActiveFolder(useChamada ? 1 : 2); // abre o primeiro módulo liberado
     }
   }, [schoolId]);
 
@@ -72,10 +77,10 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
   const handleConfirmCategory = (cat: 'Ensaio' | 'Reposição' | 'Reforço') => {
     setVisitCategory(cat);
     setIsVisitStarted(true);
-    localStorage.setItem(`visit_started_${schoolId}`, new Date().toISOString());
-    localStorage.setItem(`visit_category_${schoolId}`, cat);
+    localStorage.setItem(visitKey('started', schoolId), new Date().toISOString());
+    localStorage.setItem(visitKey('category', schoolId), cat);
     setShowCategoryModal(false);
-    setActiveFolder(1); // Open Chamada e Frequência
+    setActiveFolder(useChamada ? 1 : 2); // abre a chamada (ou as fotos, se o projeto não usa chamada)
   };
 
   const handleEndVisit = async () => {
@@ -86,8 +91,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
       const nowIso = new Date().toISOString();
       setIsVisitCompleted(true);
       setLastVisitEndTime(Date.now());
-      localStorage.setItem(`visit_completed_${schoolId}`, 'true');
-      localStorage.setItem(`visit_ended_time_${schoolId}`, nowIso);
+      localStorage.setItem(visitKey('completed', schoolId), 'true');
+      localStorage.setItem(visitKey('ended_time', schoolId), nowIso);
       try {
         if (isOnline()) {
           await api.post(`/schools/${schoolId}/end-visit`);
@@ -100,8 +105,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
   };
 
   // Daily Progress percentage
-  const totalTasks = 2; // Attendance + Photos mandatory
-  const completedCount = (attendanceDone ? 1 : 0) + (photosDone ? 1 : 0);
+  const totalTasks = useChamada ? 2 : 1; // fotos sempre; chamada quando o módulo está ligado
+  const completedCount = (useChamada && attendanceDone ? 1 : 0) + (photosDone ? 1 : 0);
   const progressPercent = Math.round((completedCount / totalTasks) * 100);
 
   const toggleFolder = (index: number, isLocked: boolean) => {
@@ -112,7 +117,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     setActiveFolder((prev) => (prev === index ? null : index));
   };
 
-  const FOLDERS = [
+  const ALL_FOLDERS = [
     {
       id: 1,
       title: 'Chamada e Frequência',
@@ -131,7 +136,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     },
     {
       id: 2,
-      title: 'Fotos de Ensaios',
+      title: config.area === 'musica' ? 'Fotos de Ensaios' : 'Fotos dos Encontros',
       bgColor: 'rgb(var(--marca-300))',
       textColor: '#020613',
       icon: <Camera size={22} />,
@@ -173,6 +178,8 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
     },
   ];
 
+  const FOLDERS = ALL_FOLDERS.filter((f) => (f.id !== 1 || useChamada) && (f.id !== 3 || useEventos));
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-12">
       {/* Top Header & Visit Control Card */}
@@ -196,7 +203,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
               : isVisitCompleted
               ? 'Visita do dia encerrada e salva com sucesso.'
               : isVisitStarted
-              ? 'Visita em andamento. Faça a chamada e tire as fotos para poder encerrar.'
+              ? useChamada ? 'Visita em andamento. Faça a chamada e tire as fotos para poder encerrar.' : 'Visita em andamento. Tire as fotos para poder encerrar.'
               : 'Toque em "Iniciar visita" para começar.'}
           </p>
         </div>
@@ -250,7 +257,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
               </div>
               <div>
                 <h4 className="text-sm font-extrabold text-amber-900">Visita Não Iniciada</h4>
-                <p className="text-xs text-amber-700">Módulos de Chamada e Fotos temporariamente bloqueados.</p>
+                <p className="text-xs text-amber-700">{useChamada ? 'Chamada e fotos' : 'Fotos'} bloqueadas até iniciar a visita.</p>
               </div>
             </div>
             <button
@@ -291,7 +298,7 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
                 {progressPercent < 100 ? (
                   <>
                     <AlertCircle size={15} className="text-amber-600 shrink-0" />
-                    <span>Faltam {totalTasks - completedCount} de {totalTasks}: {attendanceDone ? '' : 'chamada'}{!attendanceDone && !photosDone ? ' e ' : ''}{photosDone ? '' : 'fotos'}.</span>
+                    <span>Faltam {totalTasks - completedCount} de {totalTasks}: {[useChamada && !attendanceDone ? 'chamada' : '', photosDone ? '' : 'fotos'].filter(Boolean).join(' e ')}.</span>
                   </>
                 ) : (
                   <>
@@ -438,8 +445,10 @@ export const StackedFolders: React.FC<StackedFoldersProps> = ({ schoolId, school
       >
         <div className="space-y-3 pb-2">
           {[
-            { key: 'Ensaio', title: '🎵 Ensaio', desc: 'Ensaio regular de rotina' },
-            { key: 'Reposição', title: '🔄 Reposição', desc: 'Reposição de ensaio acumulado' },
+            config.area === 'musica'
+              ? { key: 'Ensaio', title: '🎵 Ensaio', desc: 'Ensaio regular de rotina' }
+              : { key: 'Ensaio', title: '📅 Encontro', desc: 'Encontro regular de rotina' },
+            { key: 'Reposição', title: '🔄 Reposição', desc: config.area === 'musica' ? 'Reposição de ensaio acumulado' : 'Reposição de encontro perdido' },
             { key: 'Reforço', title: '💪 Reforço', desc: 'Sessão de reforço ou acompanhamento' },
           ].map((item) => (
             <button

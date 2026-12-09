@@ -3,7 +3,8 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { ENV } from '../config/env.js';
-import { buildSccsSpec, SccsReportPayload } from './sccsSpec.js';
+import { buildSccsSpec, SccsBrand, SccsReportPayload } from './sccsSpec.js';
+import type { ProjectConfig } from './projectConfig.js';
 
 /**
  * Gera o relatório mensal no padrão da skill `sccs-relatorio` (pasta backend/sccs-docs),
@@ -122,7 +123,80 @@ function runBuilder(specPath: string, outPdf: string): Promise<void> {
   });
 }
 
-export async function generateSccsReport(payload: SccsReportPayload): Promise<{ pdf: Buffer; skippedPhotos: number }> {
+const LOGO_EXT: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/svg+xml': 'svg' };
+
+/** Grava uma logomarca (data URL vinda do Janus) em logos/<nome>.<ext>. Devolve o caminho relativo ou null. */
+async function materializeLogo(dataUrl: string, dir: string, name: string): Promise<string | null> {
+  const m = /^data:(image\/(?:png|jpeg|webp|svg\+xml));base64,(.+)$/s.exec(dataUrl || '');
+  if (!m) return null;
+  const buf = Buffer.from(m[2], 'base64');
+  if (!buf.length) return null;
+  const rel = `logos/${name}.${LOGO_EXT[m[1]]}`;
+  await fs.writeFile(path.join(dir, rel), buf);
+  return rel;
+}
+
+/** Dados de contato que vão na capa: de quem elaborou e do local. */
+export type ReportContacts = {
+  colaborador: { phone?: string | null; email?: string | null };
+  local: { name?: string | null; phone?: string | null; email?: string | null };
+};
+
+const realEmail = (e?: string | null) => (e && !/@janus\.local$/i.test(e) ? e : '');
+const onlyFilled = (xs: (string | null | undefined)[]) => xs.map((x) => String(x || '').trim()).filter(Boolean);
+
+/**
+ * Monta a identidade do documento a partir da configuração do projeto (Janus). Projeto sem logomarca
+ * configurada continua com o padrão antigo (logos fixas), para não mudar documentos já em uso.
+ */
+async function buildBrand(config: ProjectConfig, contacts: ReportContacts, dir: string): Promise<SccsBrand | undefined> {
+  await fs.mkdir(path.join(dir, 'logos'), { recursive: true });
+  // Sem logomarca cadastrada no Janus, ficam as logos padrão; textos, perguntas e contatos vêm do projeto mesmo assim.
+  const projeto = config.logo ? await materializeLogo(config.logo, dir, 'projeto') : null;
+  const instituicao = config.institution.logo ? await materializeLogo(config.institution.logo, dir, 'instituicao') : null;
+  const patrocinadores: any[] = [];
+  for (const [i, sp] of config.sponsors.entries()) {
+    const rel = await materializeLogo(sp.logo, dir, `patrocinador-${i + 1}`);
+    if (rel) patrocinadores.push({ arquivo: rel, nome: sp.name || `Patrocinador ${i + 1}` });
+  }
+  const inst = config.institution;
+  const rodape = inst.name
+    ? onlyFilled([
+        inst.name,
+        inst.cnpj && `CNPJ ${inst.cnpj}`,
+        inst.address,
+        onlyFilled([inst.email && `E-mail: ${inst.email}`, inst.social]).join(' | '),
+        inst.phone && `Telefone: ${inst.phone}`,
+      ])
+    : [];
+  return {
+    logos: !config.logo ? null : {
+      instituicao: instituicao ? { arquivo: instituicao, nome: inst.name } : undefined,
+      projeto: projeto ? [{ arquivo: projeto, nome: config.name }] : [],
+      apoiadores: [],
+      publicos: [],
+      patrocinadores,
+    },
+    rodape,
+    cor: config.color,
+    projeto: config.name,
+    edital: config.edital,
+    representante: inst.legal,
+    contatoInstituicao: onlyFilled([inst.site, inst.email, inst.social]),
+    contatoColaborador: onlyFilled([contacts.colaborador.phone && `WhatsApp: ${contacts.colaborador.phone}`, realEmail(contacts.colaborador.email)]),
+    responsavel: {
+      nome: String(contacts.local.name || '').trim(),
+      contato: onlyFilled([contacts.local.phone && `Telefone: ${contacts.local.phone}`, realEmail(contacts.local.email)]),
+    },
+    sections: config.questions,
+    area: config.area,
+  };
+}
+
+export async function generateSccsReport(
+  payload: SccsReportPayload,
+  project?: { config: ProjectConfig; contacts: ReportContacts },
+): Promise<{ pdf: Buffer; skippedPhotos: number }> {
   // Só aceita logos que existem no cadastro da skill.
   const known = new Set((await listLogos()).map((l) => l.id));
   const wanted = [...payload.logos.projeto, ...payload.logos.apoiadores, ...payload.logos.publicos, ...payload.logos.patrocinadores];
@@ -134,7 +208,8 @@ export async function generateSccsReport(payload: SccsReportPayload): Promise<{ 
   try {
     await fs.mkdir(path.join(dir, 'fotos'));
     const files = await Promise.all(payload.photos.map((p, i) => materializePhoto(p.url, dir, i)));
-    const spec = buildSccsSpec(payload, files);
+    const brand = project ? await buildBrand(project.config, project.contacts, dir) : undefined;
+    const spec = buildSccsSpec(payload, files, brand);
     const specPath = path.join(dir, 'spec.json');
     const outPdf = path.join(dir, 'relatorio.pdf');
     await fs.writeFile(specPath, JSON.stringify(spec), 'utf-8');
@@ -146,11 +221,30 @@ export async function generateSccsReport(payload: SccsReportPayload): Promise<{ 
   }
 }
 
-/** Gera um PDF oficial a partir de um spec já montado (relatórios gerais da rede). */
-export async function generateSpecPdf(spec: any): Promise<Buffer> {
+/**
+ * Gera um PDF oficial a partir de um spec já montado (relatórios gerais da rede). Com a configuração do
+ * projeto, a capa, as logos, o rodapé e a cor seguem o Janus, como no relatório mensal.
+ */
+export async function generateSpecPdf(spec: any, config?: ProjectConfig): Promise<Buffer> {
   await acquire();
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sccs-rede-'));
   try {
+    const brand = config ? await buildBrand(config, { colaborador: {}, local: {} }, dir) : undefined;
+    if (brand) {
+      spec = {
+        ...spec,
+        logos: brand.logos,
+        rodape: brand.rodape.length ? brand.rodape : undefined,
+        cor: brand.cor || undefined,
+        capa: {
+          ...spec.capa,
+          destaque: brand.edital,
+          projeto: brand.projeto,
+          esquerda: brand.representante ? [['Representante legal', brand.representante]] : [],
+          direita: brand.contatoInstituicao.length ? [['Contato', brand.contatoInstituicao]] : [],
+        },
+      };
+    }
     const specPath = path.join(dir, 'spec.json');
     const outPdf = path.join(dir, 'relatorio.pdf');
     await fs.writeFile(specPath, JSON.stringify(spec), 'utf-8');

@@ -1,3 +1,4 @@
+import { useProjectConfig } from '../../lib/projectConfig';
 import React, { useState, useEffect } from 'react';
 import { Watermark } from '../common/Watermark';
 import { UserCheck, UserPlus, CheckCircle2, UserX, Play, AlertTriangle, Clock, Camera, Minus, Plus, Check, X, Loader2 } from 'lucide-react';
@@ -68,12 +69,15 @@ const Stepper: React.FC<{ value: number; onChange: (v: number) => void; min?: nu
 
 
 export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, onComplete, isReadOnly = false }) => {
+  const musica = useProjectConfig().area === 'musica';
   const [submodule, setSubmodule] = useState<'MANUAL' | 'EXTERNAL'>('MANUAL');
   const [category, setCategory] = useState<Category>('Ensaio');
   const [students, setStudents] = useState<Student[]>([]);
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // Números da chamada enviada (o resumo mostra o que foi gravado, não o estado da lista).
+  const [sentCounts, setSentCounts] = useState<{ present: number; absent: number } | null>(null);
   const [error, setError] = useState('');
 
   const [showAttendanceModal, setShowAttendanceModal] = useState(false);
@@ -103,11 +107,14 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
       if (isOnline()) {
         const res = await api.get(`/students/school/${schoolId}`);
         setStudents(res.data);
-        const initialMap: Record<string, boolean> = {};
-        res.data.forEach((s: Student) => {
-          if (s.status === 'ACTIVE') initialMap[s.id] = true; // começa como presente
+        setAttendance((prev) => {
+          const initialMap: Record<string, boolean> = {};
+          // começa como presente; quem já foi marcado nesta tela mantém a marcação (para refazer a chamada)
+          res.data.forEach((s: Student) => {
+            if (s.status === 'ACTIVE') initialMap[s.id] = prev[s.id] ?? true;
+          });
+          return initialMap;
         });
-        setAttendance(initialMap);
       } else {
         const local = await db.offlineStudents.where('schoolId').equals(schoolId).toArray();
         const mapped = local.map((s) => ({
@@ -121,10 +128,13 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
         }));
         setStudents(mapped);
         const initialMap: Record<string, boolean> = {};
-        mapped.forEach((s) => {
-          if (s.status === 'ACTIVE') initialMap[s.id] = true;
+        setAttendance((prev) => {
+          const initialMap: Record<string, boolean> = {};
+          mapped.forEach((s) => {
+            if (s.status === 'ACTIVE') initialMap[s.id] = prev[s.id] ?? true;
+          });
+          return initialMap;
         });
-        setAttendance(initialMap);
       }
     } catch (err) {
       console.error('Error loading students:', err);
@@ -268,6 +278,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
       }
 
       setSubmitted(true);
+      setSentCounts({ present: payload.countPresent, absent: payload.countAbsent });
       setShowAttendanceModal(false);
       onComplete(true);
       fetchStudents();
@@ -324,8 +335,8 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
                     category === cat ? 'bg-charcoal text-white shadow-md' : 'bg-gray-50 text-gray-700 border'
                   }`}
                 >
-                  <span className="text-xl leading-none">{CATEGORY_LABEL[cat].icon}</span>
-                  {CATEGORY_LABEL[cat].label}
+                  <span className="text-xl leading-none">{cat === 'Ensaio' && !musica ? '📅' : CATEGORY_LABEL[cat].icon}</span>
+                  {cat === 'Ensaio' && !musica ? 'Encontro' : CATEGORY_LABEL[cat].label}
                 </button>
               ))}
             </div>
@@ -345,11 +356,11 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 text-center">
                 <span className="text-[11px] font-extrabold text-emerald-700 uppercase tracking-wider">Presentes</span>
-                <p className="text-4xl font-extrabold text-emerald-800">{presentCount}</p>
+                <p className="text-4xl font-extrabold text-emerald-800">{sentCounts?.present ?? presentCount}</p>
               </div>
               <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
                 <span className="text-[11px] font-extrabold text-rose-700 uppercase tracking-wider">Faltas</span>
-                <p className="text-4xl font-extrabold text-rose-800">{absentCount}</p>
+                <p className="text-4xl font-extrabold text-rose-800">{sentCounts?.absent ?? absentCount}</p>
               </div>
             </div>
           )}

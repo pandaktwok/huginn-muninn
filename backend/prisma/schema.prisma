@@ -133,6 +133,8 @@ model EventSession {
   name                  String
   date                  DateTime
   locationAddress       String?
+  /// Público estimado, informado no cadastro do evento (o relatório mensal pode corrigir)
+  publicCount           Int?
   googleCalendarEventId String?
   schoolId              String
   teacherId             String

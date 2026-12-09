@@ -124,3 +124,7 @@ figure.ph figcaption .d{align-self:start}
 .ch tr.tot td{border-top:1pt solid var(--verde-rule);font-weight:700;color:var(--verde);text-align:center}
 .ch tr.tot td.lb{text-align:right;color:var(--cinza)}
 .nota{font-size:8.3pt;color:var(--cinza-claro);margin-top:6pt;line-height:1.4}
+
+/* capa: edital/termo em destaque e nome do projeto (dados vindos do Janus) */
+.cv .edital{font-family:var(--serif-titulo);font-size:12.5pt;font-weight:700;color:var(--vinho);margin-top:12pt;line-height:1.3}
+.cv .projeto{font-size:10.5pt;color:var(--cinza);margin-top:3pt;line-height:1.3}

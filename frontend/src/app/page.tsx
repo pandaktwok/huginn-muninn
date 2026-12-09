@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { LogOut, MapPin, Wifi, WifiOff } from 'lucide-react';
 import { api, isOnline, JANUS_URL } from '../lib/api';
+import { clearStoredConfig, refreshConfig, visitKey } from '../lib/projectConfig';
 import { applyBrand, brandAsset, brandOf, BRANDS, brandTone, readPass, type Brand } from '../lib/brand';
 import { Watermark } from '../components/common/Watermark';
 import { BentoCard } from '../components/bento/BentoCard';
@@ -81,6 +82,7 @@ export default function HomePage() {
           localStorage.setItem('cultural_token', res.data.token);
           localStorage.setItem('cultural_user', JSON.stringify(res.data.user));
           localStorage.setItem('cultural_project', JSON.stringify(res.data.project));
+          refreshConfig();
           setProject(res.data.project);
           setEntry('ok');
           startSession(res.data.user);
@@ -169,6 +171,7 @@ export default function HomePage() {
     localStorage.removeItem('cultural_token');
     localStorage.removeItem('cultural_user');
     localStorage.removeItem('cultural_project');
+    clearStoredConfig();
     window.location.href = JANUS_URL;
   };
 
@@ -344,8 +347,8 @@ export default function HomePage() {
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {teacherSchools.map((school) => {
-                  const isCompleted = typeof window !== 'undefined' && localStorage.getItem(`visit_completed_${school.id}`) === 'true';
-                  const isStarted = typeof window !== 'undefined' && localStorage.getItem(`visit_started_${school.id}`) && !isCompleted;
+                  const isCompleted = typeof window !== 'undefined' && localStorage.getItem(visitKey('completed', school.id)) === 'true';
+                  const isStarted = typeof window !== 'undefined' && localStorage.getItem(visitKey('started', school.id)) && !isCompleted;
 
                   return (
                     <BentoCard

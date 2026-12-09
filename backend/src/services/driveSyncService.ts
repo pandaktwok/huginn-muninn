@@ -9,7 +9,10 @@ const pendingWhere = {
   googleDriveFileId: null,
 };
 
-const stamp = (d: Date) => d.toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+/** Início e fim do mês de uma data, para numerar as visitas dentro do mês. */
+const monthRange = (d: Date) => ({ gte: new Date(d.getFullYear(), d.getMonth(), 1), lt: new Date(d.getFullYear(), d.getMonth() + 1, 1) });
+const fileSafe = (s: string) => s.replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Evento';
+const ext = (dataUrl: string) => (/^data:image\/png/.test(dataUrl) ? 'png' : /^data:image\/webp/.test(dataUrl) ? 'webp' : 'jpg');
 
 export async function pendingPhotoCount(): Promise<number> {
   const [a, b] = await Promise.all([
@@ -29,14 +32,18 @@ export async function syncPendingPhotos(limit = 300): Promise<{ uploaded: number
   try {
     const rehearsals = await prisma.rehearsalPhoto.findMany({
       where: pendingWhere,
-      include: { school: { select: { name: true } } },
-      orderBy: { createdAt: 'asc' },
+      include: { school: { select: { name: true } }, teacher: { select: { name: true } } },
+      orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
       take: limit,
     });
     for (const p of rehearsals) {
-      const folder = await googleDriveService.ensureFolder(p.school.name, p.date, 'Ensaios').catch(() => null);
+      const folder = await googleDriveService.ensurePhotoFolder(p.date, p.teacher.name, p.school.name, 'Fotos').catch(() => null);
       if (!folder) { failed++; continue; }
-      const id = await googleDriveService.uploadDataUrl(p.photoUrl, `Ensaio_${stamp(p.originalTimestamp || p.date)}_${p.id.slice(0, 6)}.jpg`, folder);
+      // "Visita N": ordem da visita no mês, para o mesmo colaborador e local.
+      const before = await prisma.rehearsalPhoto.count({
+        where: { teacherId: p.teacherId, schoolId: p.schoolId, date: monthRange(p.date), googleDriveFileId: { not: null } },
+      });
+      const id = await googleDriveService.uploadDataUrl(p.photoUrl, `Visita ${before + 1}.${ext(p.photoUrl)}`, folder);
       if (id) {
         await prisma.rehearsalPhoto.update({ where: { id: p.id }, data: { googleDriveFileId: id } });
         uploaded++;
@@ -45,16 +52,18 @@ export async function syncPendingPhotos(limit = 300): Promise<{ uploaded: number
 
     const eventPhotos = await prisma.eventPhoto.findMany({
       where: pendingWhere,
-      include: { eventSession: { include: { school: { select: { name: true } } } } },
+      include: { eventSession: { include: { school: { select: { name: true } }, teacher: { select: { name: true } } } } },
       orderBy: { createdAt: 'asc' },
       take: limit,
     });
     for (const p of eventPhotos) {
       const ev = p.eventSession;
-      const folder = await googleDriveService.ensureFolder(ev.school.name, ev.date, 'Eventos').catch(() => null);
+      const folder = await googleDriveService.ensurePhotoFolder(ev.date, ev.teacher.name, ev.school.name, 'Eventos').catch(() => null);
       if (!folder) { failed++; continue; }
-      const clean = ev.name.replace(/[^a-zA-Z0-9]/g, '_').slice(0, 40);
-      const id = await googleDriveService.uploadDataUrl(p.photoUrl, `Evento_${clean}_${stamp(ev.date)}_${p.id.slice(0, 6)}.jpg`, folder);
+      // "<nome do evento>_001", "_002"…: ordem da foto dentro do evento.
+      const before = await prisma.eventPhoto.count({ where: { eventSessionId: ev.id, googleDriveFileId: { not: null } } });
+      const name = `${fileSafe(ev.name)}_${String(before + 1).padStart(3, '0')}.${ext(p.photoUrl)}`;
+      const id = await googleDriveService.uploadDataUrl(p.photoUrl, name, folder);
       if (id) {
         await prisma.eventPhoto.update({ where: { id: p.id }, data: { googleDriveFileId: id } });
         uploaded++;

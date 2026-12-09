@@ -113,6 +113,9 @@ export const addRehearsalPhotos = async (req: AuthRequest, res: Response) => {
 
 export const createEventSession = async (req: AuthRequest, res: Response) => {
   const { name, date, locationAddress, schoolId, schoolIds, photoUrls = [] } = req.body;
+  const publicCount = Number.isFinite(Number(req.body.publicCount)) && Number(req.body.publicCount) > 0
+    ? Math.min(1_000_000, Math.round(Number(req.body.publicCount)))
+    : null;
   const teacherId = req.user?.id;
 
   const targetSchoolIds: string[] = Array.isArray(schoolIds) && schoolIds.length > 0 
@@ -134,6 +137,7 @@ export const createEventSession = async (req: AuthRequest, res: Response) => {
           name,
           date: eventDate,
           locationAddress: locationAddress || null,
+          publicCount,
           schoolId: targetSchoolId,
           teacherId,
         },
