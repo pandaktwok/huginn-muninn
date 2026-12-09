@@ -4,6 +4,7 @@ import { compressPhoto, extractExifTimestamp } from '../../lib/imageUtils';
 import { api, isOnline } from '../../lib/api';
 import { db } from '../../lib/db';
 import { ImageCaptureModal } from '../common/ImageCaptureModal';
+import { useProjectConfig } from '../../lib/projectConfig';
 
 interface FolderRehearsalPhotosProps {
   schoolId: string;
@@ -18,6 +19,7 @@ interface PhotoItem {
 }
 
 export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ schoolId, onComplete, isReadOnly = false }) => {
+  const enc = useProjectConfig().area === 'musica' ? 'ensaio' : 'encontro';
   const [photos, setPhotos] = useState<PhotoItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -95,7 +97,7 @@ export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ sc
       <div className="bg-orange-50 border border-orange-200 rounded-2xl p-4 flex items-start gap-3">
         <Camera className="text-accentPeach shrink-0 mt-0.5" size={22} />
         <div>
-          <h4 className="text-sm font-extrabold text-orange-950">Foto do ensaio obrigatória</h4>
+          <h4 className="text-sm font-extrabold text-orange-950">Foto do {enc} obrigatória</h4>
           <p className="text-xs text-orange-800 font-medium mt-0.5">
             Tire pelo menos 1 foto agora, durante o ensaio. A data e a hora são registradas automaticamente.
           </p>
@@ -117,7 +119,7 @@ export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ sc
           </span>
         )}
         <span className="text-base font-extrabold text-gray-900">
-          {photos.length === 0 ? 'Tirar foto do ensaio' : 'Tirar mais fotos'}
+          {photos.length === 0 ? `Tirar foto do ${enc}` : 'Tirar mais fotos'}
         </span>
         <span className="text-xs text-gray-500 font-medium">Abre a câmera do celular</span>
       </button>
@@ -131,7 +133,7 @@ export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ sc
           <div className="grid grid-cols-2 gap-3">
             {photos.map((photo) => (
               <div key={photo.id} className="relative rounded-2xl overflow-hidden border bg-gray-50 shadow-sm">
-                <img src={photo.url} alt="Foto do ensaio" className="w-full h-36 object-cover" />
+                <img src={photo.url} alt={`Foto do ${enc}`} className="w-full h-36 object-cover" />
                 <div className="px-2.5 py-1.5 bg-white flex items-center justify-between text-xs text-gray-600 font-bold">
                   <span className="flex items-center gap-1">
                     <Clock size={13} className="text-accentPeach" />
@@ -187,7 +189,7 @@ export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ sc
         isOpen={showCamera}
         onClose={() => setShowCamera(false)}
         onCapture={handlePhotoCaptured}
-        title="Fotos do ensaio"
+        title={`Fotos do ${enc}`}
         multiple
       />
     </div>

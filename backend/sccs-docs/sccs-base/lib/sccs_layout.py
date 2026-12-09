@@ -79,7 +79,7 @@ def faixa_logos(cfg, modo="interna"):
         b2 = (67, 37); gap = 20; rowgap = 7; dh = 51; dh2 = 26; e1 = 0.6; e2 = 0.64; gap1 = 19.5
     rows, total = [], 0
     # linha 1
-    s_imgs, s_h, _ = _grupo(["sccs"], *b1, gap)
+    s_imgs, s_h, _ = _grupo([cfg.get("instituicao") or "sccs"], *b1, gap)
     p_box = (b1[0] * 1.0, b1[1] * (0.75 if cover else 0.83))
     p_imgs, p_h, _ = _grupo(cfg.get("projeto", []), p_box[0] if cover else 74, p_box[1] if cover else 54, gap, e1)
     h1 = max(s_h, p_h)
@@ -121,8 +121,11 @@ MARCAS = {
 
 
 class Doc:
-    def __init__(self, logos, rodape=RODAPE, watermark=True):
+    def __init__(self, logos, rodape=RODAPE, watermark=True, cor=None):
+        """cor: cor do projeto (#RRGGBB), usada nas páginas internas. A capa mantém as cores da instituição."""
         self.logos, self.rodape, self.watermark = logos, rodape, watermark
+        import re
+        self.cor = cor if isinstance(cor, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", cor) else None
         self.pages = []
         self.n = 0
 
@@ -130,7 +133,7 @@ class Doc:
     def _base(self, inner, cls=""):
         wm = ""
         if self.watermark:
-            uri = resolver("sccs")["path"].as_uri()
+            uri = resolver(self.logos.get("instituicao") or "sccs")["path"].as_uri()
             estilo = MARCAS.get(self.watermark if isinstance(self.watermark, str) else "centro", "")
             wm = f'<img class="wm" style="{estilo}" src="{uri}">'
         return f'<section class="page {cls}">{wm}{inner}<div class="ft">{self.rodape}</div></section>'
@@ -138,20 +141,27 @@ class Doc:
     def add(self, page_html):
         self.pages.append(page_html)
 
-    def capa(self, kicker, titulo, subtitulo, esquerda=(), direita=()):
-        """esquerda: [(rotulo, valor)], direita: [(rotulo, [linhas])]"""
+    def capa(self, kicker, titulo, subtitulo, esquerda=(), direita=(), destaque="", projeto=""):
+        """esquerda: [(rotulo, valor)], direita: [(rotulo, [linhas])].
+        destaque: edital ou termo de colaboração (em destaque, acima do nome do projeto); projeto: nome do projeto."""
         self.n += 1
         strip, sh = faixa_logos(self.logos, "capa")
-        block = 91                     # kicker + título + traço + subtítulo
+        block = 91 + (24 if destaque else 0) + (16 if projeto else 0)   # kicker + título + traço + subtítulo (+ edital, projeto)
         group = sh + 25 + block
         top = 330 - group / 2
-        left = "".join(f"<b>{esc(r)}</b>{esc(v)}<div class='gap'></div>" for r, v in esquerda)
-        right = "".join(f"<b>{esc(r)}</b>" + "<br>".join(esc(x) for x in ls) + "<div class='gap'></div>" for r, ls in direita)
+        linhas = lambda v: "<br>".join(esc(x) for x in v) if isinstance(v, (list, tuple)) else esc(v)
+        # Bloco de informações da capa: sobe quando há muitas linhas, para não encostar no rodapé.
+        conta = lambda grupos: sum(1 + (len(v) if isinstance(v, (list, tuple)) else 1) for _, v in grupos) * 13.2 + 13 * len(grupos)
+        cvtop = min(641, 752 - max(conta(esquerda), conta(direita)))
+        left = "".join(f"<b>{esc(r)}</b>{linhas(v)}<div class='gap'></div>" for r, v in esquerda)
+        right = "".join(f"<b>{esc(r)}</b>{linhas(ls)}<div class='gap'></div>" for r, ls in direita)
         inner = (f'<div class="strip" style="top:{top:.1f}pt">{strip}</div>'
                  f'<div class="cv" style="top:{top + sh + 25.8:.1f}pt"><div class="kick">{esc(kicker)}</div><h1>{esc(titulo)}</h1>'
-                 f'<div class="rule"></div><p>{esc(subtitulo)}</p></div>'
-                 f'<div class="cvinfo"><div>{left}</div><div>{right}</div></div>')
-        return self._base(inner)
+                 f'<div class="rule"></div><p>{esc(subtitulo)}</p>'
+                 + (f'<div class="edital">{esc(destaque)}</div>' if destaque else "")
+                 + (f'<div class="projeto">{esc(projeto)}</div>' if projeto else "") + '</div>'
+                 f'<div class="cvinfo" style="top:{cvtop:.1f}pt"><div>{left}</div><div>{right}</div></div>')
+        return self._base(inner, cls="capa")
 
     def pagina(self, corpo, deslocar=0):
         """Página interna: logos no topo, corpo abaixo, 'Página N' e rodapé. `corpo` já inclui kicker/h1 etc."""
@@ -172,8 +182,9 @@ class Doc:
         return self._base(inner, cls="carta")
 
     def html(self, titulo="Documento SCCS"):
+        cor = (f'.page:not(.capa){{--verde:{self.cor};--verde-rule:{self.cor};--vinho:{self.cor}}}' if self.cor else "")
         return (f'<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>{esc(titulo)}</title>'
-                f'<style>{font_faces()}{CSS}</style><body>{"".join(self.pages)}</body></html>')
+                f'<style>{font_faces()}{CSS}{cor}</style><body>{"".join(self.pages)}</body></html>')
 
     def render(self, pdf_path, titulo="Documento SCCS", manter_html=True):
         from playwright.sync_api import sync_playwright

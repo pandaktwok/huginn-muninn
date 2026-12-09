@@ -67,7 +67,7 @@ export const ConfiguracoesDrive: React.FC = () => {
       <div className="bento-card p-5">
         <h3 className="text-xl font-extrabold text-gray-900">Google Drive</h3>
         <p className="text-xs text-gray-500 font-medium mt-1">
-          Todas as fotos (chamadas externas, ensaios e eventos) vão para o Drive, organizadas em <b>Local / Mês</b> e <b>Eventos</b>. Os relatórios mensais também são copiados para a pasta <b>_Relatorios_Mensais</b>.
+          As fotos vão para o Drive em <b>Mês / Colaborador / Local / Fotos</b> (Visita 1, Visita 2…) e <b>Eventos</b> (nome do evento_001…). Os relatórios ficam em <b>Relatórios / Mês</b>.
         </p>
         <div className="mt-4 flex flex-wrap items-center gap-3 text-sm font-bold">
           {st.configured ? (
@@ -86,6 +86,23 @@ export const ConfiguracoesDrive: React.FC = () => {
         {st.lastMessage && <p className="text-xs text-gray-500 mt-2">Último teste: {st.lastMessage}</p>}
       </div>
 
+      {st.source === 'janus' && (
+        <div className="bento-card p-5 border border-emerald-200 bg-emerald-50 text-sm text-emerald-900 font-medium space-y-2">
+          <p><b>Drive configurado pelo Janus.</b> O mesmo Drive serve para todos os programas. Para trocar a conta ou a pasta, use as Configurações do Janus.</p>
+          {Array.isArray(st.basePath) && st.basePath.length > 0 && <p className="text-xs">Pasta deste programa: <b>{st.basePath.join(' / ')}</b></p>}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="button" disabled={!!busy} onClick={test} className="min-h-[42px] px-5 rounded-full bg-white border border-gray-300 text-xs font-extrabold flex items-center gap-2">
+              {busy === 'test' ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />} Testar conexão
+            </button>
+            <button type="button" disabled={!!busy} onClick={sync} className="min-h-[42px] px-5 rounded-full bg-white border border-gray-300 text-xs font-extrabold flex items-center gap-2">
+              {busy === 'sync' ? <Loader2 size={15} className="animate-spin" /> : <UploadCloud size={15} />} Sincronizar agora
+            </button>
+          </div>
+          {msg && <p className={`text-xs font-bold ${msg.ok ? 'text-emerald-800' : 'text-rose-700'}`}>{msg.text}</p>}
+        </div>
+      )}
+
+      {st.source !== 'janus' && (
       <div className="bento-card p-5 space-y-4">
         <div className="flex gap-2 bg-gray-100 rounded-full p-1 w-fit">
           {([['oauth', 'Conta Google (recomendado)'], ['service_account', 'Conta de serviço']] as [Mode, string][]).map(([m, l]) => (
@@ -148,6 +165,7 @@ export const ConfiguracoesDrive: React.FC = () => {
           <p className="text-xs text-gray-500 flex items-center gap-1"><RefreshCw size={12} /> Última sincronização: {new Date(st.lastSyncAt).toLocaleString('pt-BR')}{st.lastSyncResult ? ` — ${st.lastSyncResult}` : ''} (automática a cada 10 min)</p>
         )}
       </div>
+      )}
     </div>
   );
 };

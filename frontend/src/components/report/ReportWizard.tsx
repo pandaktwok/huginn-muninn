@@ -14,6 +14,7 @@ import {
   FileText,
   AlertTriangle
 } from 'lucide-react';
+import { customTitle, DEFAULT_CONFIG, projectQuestions, questionOn, type ProjectConfig } from '../../lib/projectConfig';
 
 /* ------------------------------------------------------------------ */
 /* Textos-padrão e opções de resposta (as perguntas do relatório não mudam) */
@@ -79,6 +80,52 @@ const SOLUTION_OPTIONS = [
 ];
 
 const QUICK_PUBLIC = [50, 100, 150, 200, 300, 500];
+
+/* Opções para projetos que não são de banda (área "geral" no Janus): servem para qualquer atividade. */
+const FOCUS_OPTIONS_GERAL = [
+  'oficinas práticas',
+  'rodas de conversa',
+  'atividades artísticas e culturais',
+  'atividades físicas e recreativas',
+  'leitura e escrita',
+  'música e canto',
+  'dança e expressão corporal',
+  'passeios e visitas',
+  'preparação para apresentações',
+  'convivência e integração do grupo'
+];
+const IMPACT_OPTIONS_GERAL = [
+  'Boa adesão e presença constante nos encontros.',
+  'Mais participação e integração do grupo.',
+  'Evolução nas habilidades trabalhadas nas atividades.',
+  'Melhora na autoestima e no bem-estar dos participantes.',
+  'Fortalecimento dos vínculos com a família e a comunidade.',
+  'Interesse e participação da comunidade.',
+  'Aumento da procura por vagas no projeto.'
+];
+const MONITORING_OPTIONS_GERAL = [
+  'Controle de frequência por chamada em todos os encontros.',
+  'Observação individual da participação nas atividades.',
+  'Conversa com os participantes sobre as atividades.',
+  'Contato com a coordenação do local em caso de faltas seguidas.',
+  'Conversa periódica com a equipe do local.',
+  'Registro fotográfico dos encontros e das apresentações.'
+];
+const DIFFICULTY_OPTIONS_GERAL = [
+  'Espaço indisponível ou inadequado em alguns dias.',
+  'Conflito de horário com outras atividades do local.',
+  'Faltas frequentes de alguns participantes.',
+  'Falta ou desgaste de materiais.',
+  'Dispersão do grupo em alguns encontros.',
+  'Encontros afetados por chuva, feriados ou paralisações.'
+];
+const SOLUTION_OPTIONS_GERAL = [
+  'Alinhamento do espaço e do horário com o local.',
+  'Reposição dos encontros perdidos em outro dia.',
+  'Contato com a coordenação e com os participantes faltosos.',
+  'Reorganização dos materiais disponíveis.',
+  'Conversa individual e reforço dos combinados do grupo.'
+];
 
 /* ------------------------------------------------------------------ */
 /* Helpers de texto                                                     */
@@ -268,6 +315,8 @@ export interface ReportWizardProps {
   onFinish: () => Promise<void>;
   onClose: () => void;
   finishing: boolean;
+  /** Configuração do projeto no Janus: quais perguntas entram, títulos trocados e área (música ou geral). */
+  config?: ProjectConfig;
 }
 
 export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
@@ -275,20 +324,38 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'offline'>('idle');
   const scroller = useRef<HTMLDivElement>(null);
 
+  const cfg = p.config ?? DEFAULT_CONFIG;
+  const musica = cfg.area === 'musica';
+  const opts = musica
+    ? { foco: FOCUS_OPTIONS, impacto: IMPACT_OPTIONS, avaliacao: MONITORING_OPTIONS, dif: DIFFICULTY_OPTIONS, sol: SOLUTION_OPTIONS }
+    : { foco: FOCUS_OPTIONS_GERAL, impacto: IMPACT_OPTIONS_GERAL, avaliacao: MONITORING_OPTIONS_GERAL, dif: DIFFICULTY_OPTIONS_GERAL, sol: SOLUTION_OPTIONS_GERAL };
+  // Perguntas criadas no Janus para o projeto entram junto com as da coordenação (aba Questionários).
+  const extraQuestions = useMemo(
+    () => [
+      ...projectQuestions(cfg).map((q) => ({ id: `janus-${q.id}`, title: q.title, fieldType: 'TEXTAREA', isRequired: false, options: null })),
+      ...(p.customQuestions || []),
+    ],
+    [cfg, p.customQuestions]
+  );
+
   const steps = useMemo(
     () => [
-      { key: 'foco', label: 'Foco dos ensaios' },
-      { key: 'publico', label: 'Público' },
-      { key: 'impacto', label: 'Resultados e impacto' },
-      { key: 'avaliacao', label: 'Avaliação' },
-      { key: 'dificuldades', label: 'Dificuldades' },
-      ...(p.hasDifficulties ? [{ key: 'solucoes', label: 'Soluções' }] : []),
-      ...((p.customQuestions || []).length > 0 ? [{ key: 'extras', label: 'Perguntas da coordenação' }] : []),
+      ...(questionOn(cfg, 'atividades') ? [{ key: 'foco', label: musica ? 'Foco dos ensaios' : 'Atividades' }] : []),
+      ...(questionOn(cfg, 'publico') ? [{ key: 'publico', label: 'Público' }] : []),
+      ...(questionOn(cfg, 'indicadores') ? [{ key: 'impacto', label: 'Resultados e impacto' }] : []),
+      ...(questionOn(cfg, 'monitoramento') ? [{ key: 'avaliacao', label: 'Avaliação' }] : []),
+      ...(questionOn(cfg, 'dificuldades') ? [{ key: 'dificuldades', label: 'Dificuldades' }] : []),
+      ...(questionOn(cfg, 'resultados') && p.hasDifficulties ? [{ key: 'solucoes', label: 'Soluções' }] : []),
+      ...(extraQuestions.length > 0 ? [{ key: 'extras', label: 'Mais perguntas' }] : []),
       { key: 'fotos', label: 'Fotos' },
       { key: 'documento', label: 'Documento' }
     ],
-    [p.hasDifficulties, (p.customQuestions || []).length]
+    [p.hasDifficulties, extraQuestions.length, cfg, musica]
   );
+  // "Pergunta X de N": conta só as perguntas principais que existem neste projeto.
+  const QUESTION_KEYS = ['foco', 'publico', 'impacto', 'avaliacao', 'dificuldades', 'solucoes'];
+  const questionSteps = steps.filter((x) => QUESTION_KEYS.includes(x.key));
+  const kicker = (key: string) => `Pergunta ${questionSteps.findIndex((x) => x.key === key) + 1} de ${questionSteps.length}`;
   const step = steps[Math.min(idx, steps.length - 1)];
   const last = idx >= steps.length - 1;
 
@@ -308,7 +375,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
   const missing: string | null = (() => {
     switch (step.key) {
       case 'foco':
-        return p.activitiesFocus.trim() ? null : 'Escolha ao menos uma opção ou escreva o foco dos ensaios.';
+        return p.activitiesFocus.trim() ? null : musica ? 'Escolha ao menos uma opção ou escreva o foco dos ensaios.' : 'Escolha ao menos uma opção ou escreva as atividades do mês.';
       case 'impacto':
         return p.impactIndicators.trim() ? null : 'Escolha ao menos uma opção ou escreva os resultados.';
       case 'avaliacao':
@@ -318,7 +385,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
       case 'solucoes':
         return p.hasDifficulties && !p.achievedResults.trim() ? 'Escolha ao menos uma solução ou escreva qual foi.' : null;
       case 'extras': {
-        const miss = (p.customQuestions || []).find((q) => q.isRequired && !(p.customAnswers?.[q.id]?.answer || '').trim());
+        const miss = extraQuestions.find((q) => q.isRequired && !(p.customAnswers?.[q.id]?.answer || '').trim());
         return miss ? `Responda: "${miss.title}"` : null;
       }
       default:
@@ -404,18 +471,18 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
           {step.key === 'foco' && (
             <>
               <Title
-                kicker="Pergunta 1 de 6"
-                title="Os ensaios deste mês tiveram foco em quê?"
+                kicker={kicker('foco')}
+                title={customTitle(cfg, 'atividades') ?? (musica ? 'Os ensaios deste mês tiveram foco em quê?' : 'Quais atividades foram realizadas neste mês?')}
                 hint="Toque em tudo o que foi trabalhado."
               />
               <MultiQuestion
                 id="extra-foco"
-                options={FOCUS_OPTIONS}
+                options={opts.foco}
                 mode="list"
                 value={p.activitiesFocus}
                 setValue={p.setActivitiesFocus}
                 previewLabel="Assim vai aparecer no relatório"
-                previewWrap={(t) => `Ensaios semanais com foco em ${t}.`}
+                previewWrap={(t) => (musica ? `Ensaios com foco em ${t}.` : `Atividades realizadas no mês: ${t}.`)}
                 placeholder="Outro foco, com suas palavras"
               />
             </>
@@ -423,10 +490,14 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
 
           {step.key === 'publico' && (
             <>
-              <Title kicker="Pergunta 2 de 6" title="Público atendido" hint="Os ensaios já vêm da chamada. Informe só o público dos eventos." />
+              <Title
+                kicker={kicker('publico')}
+                title={customTitle(cfg, 'publico') ?? 'Público atendido'}
+                hint={musica ? 'Os ensaios já vêm da chamada. Informe só o público dos eventos.' : 'Os encontros já vêm da chamada. Informe só o público dos eventos.'}
+              />
               <div className="grid grid-cols-3 gap-2 mb-4">
                 {[
-                  ['Alunos', p.summary.totalStudents],
+                  [musica ? 'Alunos' : 'Participantes', p.summary.totalStudents],
                   ['Presenças', p.summary.totalPresences],
                   ['Faltas', p.summary.totalAbsences]
                 ].map(([l, v]) => (
@@ -437,17 +508,17 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
                 ))}
               </div>
 
-              <h3 className="text-sm font-extrabold text-gray-800 mb-2">Ensaios do mês</h3>
+              <h3 className="text-sm font-extrabold text-gray-800 mb-2">{musica ? 'Ensaios do mês' : 'Encontros do mês'}</h3>
               {p.summary.perSession.length === 0 ? (
                 <p className="rounded-2xl bg-white border border-dashed border-gray-300 p-4 text-sm text-gray-500">
-                  Nenhum ensaio com chamada neste mês.
+                  {musica ? 'Nenhum ensaio com chamada neste mês.' : 'Nenhum encontro com chamada neste mês.'}
                 </p>
               ) : (
                 <ul className="space-y-2">
                   {p.summary.perSession.map(({ session: s, present }, i) => (
                     <li key={s.id} className="flex items-center justify-between rounded-2xl bg-white border border-gray-200 px-4 py-3">
                       <span className="text-sm font-bold text-gray-900">
-                        {i + 1}º ensaio <span className="text-gray-400 font-semibold">· {p.formatDateStr(s.date)}</span>
+                        {i + 1}º {musica ? 'ensaio' : 'encontro'} <span className="text-gray-400 font-semibold">· {p.formatDateStr(s.date)}</span>
                       </span>
                       <span className="text-sm font-black text-amber-700">{present} presentes</span>
                     </li>
@@ -517,13 +588,13 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
           {step.key === 'impacto' && (
             <>
               <Title
-                kicker="Pergunta 3 de 6"
-                title="Quais resultados e impactos você observou?"
+                kicker={kicker('impacto')}
+                title={customTitle(cfg, 'indicadores') ?? 'Quais resultados e impactos você observou?'}
                 hint="Toque em tudo o que se aplica."
               />
               <MultiQuestion
                 id="extra-impacto"
-                options={IMPACT_OPTIONS}
+                options={opts.impacto}
                 mode="sentences"
                 value={p.impactIndicators}
                 setValue={p.setImpactIndicators}
@@ -536,13 +607,13 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
           {step.key === 'avaliacao' && (
             <>
               <Title
-                kicker="Pergunta 4 de 6"
-                title="Como foi feito o acompanhamento e a avaliação dos alunos?"
+                kicker={kicker('avaliacao')}
+                title={customTitle(cfg, 'monitoramento') ?? (musica ? 'Como foi feito o acompanhamento e a avaliação dos alunos?' : 'Como foi feito o acompanhamento e a avaliação dos participantes?')}
                 hint="Toque em tudo o que você fez."
               />
               <MultiQuestion
                 id="extra-avaliacao"
-                options={MONITORING_OPTIONS}
+                options={opts.avaliacao}
                 mode="sentences"
                 value={p.monitoringEvaluation}
                 setValue={p.setMonitoringEvaluation}
@@ -554,7 +625,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
 
           {step.key === 'dificuldades' && (
             <>
-              <Title kicker="Pergunta 5 de 6" title="Houve dificuldades neste mês?" />
+              <Title kicker={kicker('dificuldades')} title={customTitle(cfg, 'dificuldades') ?? 'Houve dificuldades neste mês?'} />
               <div className="grid grid-cols-2 gap-3 mb-2">
                 {[
                   { yes: false, label: 'Não', sub: 'Tudo correu bem' },
@@ -581,7 +652,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
                   <MultiQuestion
                     key="dif"
                     id="extra-dif"
-                    options={DIFFICULTY_OPTIONS}
+                    options={opts.dif}
                     mode="sentences"
                     value={p.difficultiesDetails}
                     setValue={p.setDifficultiesDetails}
@@ -598,11 +669,15 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
 
           {step.key === 'solucoes' && (
             <>
-              <Title kicker="Pergunta 6 de 6" title="Que soluções foram adotadas?" hint="Toque em tudo o que foi feito para resolver." />
+              <Title
+                kicker={kicker('solucoes')}
+                title={customTitle(cfg, 'resultados') ?? 'Que soluções foram adotadas?'}
+                hint="Toque em tudo o que foi feito para resolver."
+              />
               <MultiQuestion
                 key="sol"
                 id="extra-sol"
-                options={SOLUTION_OPTIONS}
+                options={opts.sol}
                 mode="sentences"
                 value={p.achievedResults}
                 setValue={p.setAchievedResults}
@@ -615,9 +690,9 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
 
           {step.key === 'extras' && (
             <>
-              <Title kicker="Perguntas da coordenação" title="Mais algumas perguntas" hint="Estas perguntas foram pedidas pela coordenação para este mês." />
+              <Title kicker="Mais perguntas" title="Mais algumas perguntas" hint="Perguntas pedidas para este projeto." />
               <div className="space-y-6">
-                {(p.customQuestions || []).map((q) => {
+                {extraQuestions.map((q) => {
                   const ans = p.customAnswers?.[q.id]?.answer || '';
                   const set = (v: string) => p.onCustomAnswer?.(q, v);
                   let opts: string[] = [];
@@ -673,18 +748,18 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
               <Title
                 kicker="Fotos"
                 title="Escolha as fotos do relatório"
-                hint="Uma foto por ensaio e até duas por evento. Toque para marcar ou desmarcar."
+                hint={musica ? 'Uma foto por ensaio e até duas por evento. Toque para marcar ou desmarcar.' : 'Uma foto por encontro e até duas por evento. Toque para marcar ou desmarcar.'}
               />
 
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-sm font-extrabold text-gray-800">Ensaios</h3>
                 <span className="text-xs font-black text-amber-800 bg-amber-100 rounded-full px-2.5 py-1">
-                  {pickedRehearsals} de {p.summary.perSession.length}
+                  {pickedRehearsals} de {p.rehearsalPhotos.length} {p.rehearsalPhotos.length === 1 ? 'foto' : 'fotos'}
                 </span>
               </div>
               {p.rehearsalPhotos.length === 0 ? (
                 <p className="rounded-2xl bg-white border border-dashed border-gray-300 p-4 text-sm text-gray-500">
-                  Nenhuma foto de ensaio registrada neste mês.
+                  {musica ? 'Nenhuma foto de ensaio registrada neste mês.' : 'Nenhuma foto de encontro registrada neste mês.'}
                 </p>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
@@ -701,7 +776,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
                           on ? 'border-amber-500 ring-2 ring-amber-200' : 'border-gray-200 opacity-60'
                         }`}
                       >
-                        <img src={ph.photoUrl} alt="Foto do ensaio" className="w-full aspect-[4/3] object-cover" />
+                        <img src={ph.photoUrl} alt={musica ? "Foto do ensaio" : "Foto do encontro"} className="w-full aspect-[4/3] object-cover" />
                         {on && (
                           <span className="absolute top-2 right-2 bg-amber-400 rounded-full p-1">
                             <Check size={14} strokeWidth={3} />
@@ -770,7 +845,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
                   ['Mês', p.monthText],
                   ['Alunos', `${p.summary.totalStudents} (${p.summary.boys} meninos, ${p.summary.girls} meninas)`],
                   ['Presenças / faltas', `${p.summary.totalPresences} / ${p.summary.totalAbsences}`],
-                  ['Fotos', `${pickedRehearsals} de ensaios, ${pickedEventPhotos} de eventos`]
+                  ['Fotos', `${pickedRehearsals} de ${musica ? 'ensaios' : 'encontros'}, ${pickedEventPhotos} de eventos`]
                 ].map(([k, v]) => (
                   <div key={k} className="flex items-start justify-between gap-4 px-4 py-3">
                     <span className="text-xs font-black uppercase tracking-wider text-gray-400 pt-0.5">{k}</span>

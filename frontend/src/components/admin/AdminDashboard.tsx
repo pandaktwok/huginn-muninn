@@ -15,6 +15,7 @@ import { Widget3 } from '../watermelon-ui/widget-3';
 import { Widget4 } from '../watermelon-ui/widget-4';
 import { useFrequencyData, AttendanceRecord } from '../../hooks/useFrequencyData';
 import { CertificateTemplate } from '../common/CertificateTemplate';
+import { useProjectConfig } from '../../lib/projectConfig';
 
 interface Teacher {
   id: string;
@@ -284,6 +285,7 @@ const NAV_GROUPS: { title: string; items: { tab: AdminTab; label: string; icon: 
 ];
 
 export const AdminDashboard: React.FC<{ project: { name: string; logo?: string } | null }> = ({ project }) => {
+  const projectConfig = useProjectConfig();
   const [activeTab, setActiveTab] = useState<'METRICS' | 'TEACHERS' | 'SCHOOLS' | 'CALENDAR' | 'REPORTS' | 'ANNUAL' | 'FORM_MANAGER' | 'NOTIFICATIONS' | 'REPORT_GENERAL' | 'SETTINGS'>('METRICS');
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [schools, setSchools] = useState<School[]>([]);
@@ -1251,6 +1253,19 @@ export const AdminDashboard: React.FC<{ project: { name: string; logo?: string }
             <p className="text-xs text-indigo-800 font-medium mt-1">
               Crie, edite, reordene e exclua perguntas personalizadas para os Relatórios Mensais dos colaboradores.
             </p>
+          </div>
+
+          {/* Perguntas do relatório definidas no Janus: aparecem aqui para conferência (mudam no Janus, em Apps › Editar). */}
+          <div className="bento-card p-5 border border-gray-200">
+            <h4 className="text-sm font-extrabold text-gray-900">Perguntas do relatório (definidas no Janus)</h4>
+            <p className="text-xs text-gray-500 mt-0.5">Para mudar, edite o projeto no Janus. As perguntas desta tela entram depois delas.</p>
+            <ol className="mt-3 space-y-1.5 text-sm">
+              {projectConfig.questions.map((q) => (
+                <li key={q.id} className={q.enabled ? 'font-semibold text-gray-800' : 'text-gray-400 line-through'}>
+                  {q.title} {!q.standard && <span className="ml-1 text-[10px] font-black uppercase text-indigo-600">do projeto</span>}
+                </li>
+              ))}
+            </ol>
           </div>
 
           {/* Form Create Question */}

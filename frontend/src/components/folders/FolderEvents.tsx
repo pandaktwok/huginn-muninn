@@ -22,6 +22,7 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
   const [eventDate, setEventDate] = useState('');
   const [eventTime, setEventTime] = useState('');
   const [locationAddress, setLocationAddress] = useState('');
+  const [publicCount, setPublicCount] = useState('');
   const [loading, setLoading] = useState(false);
 
   // Photo addition modal for pending events
@@ -71,6 +72,7 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
         name: eventName,
         date: new Date(combinedDateTime).toISOString(),
         locationAddress: locationAddress || undefined,
+        publicCount: publicCount ? Number(publicCount) : undefined,
         schoolId,
         photoUrls: [],
       };
@@ -101,6 +103,7 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
 
       setEventName('');
       setLocationAddress('');
+      setPublicCount('');
       setShowCreateModal(false);
     } catch (error) {
       console.error('Error creating event:', error);
@@ -133,7 +136,7 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
 
       setEvents((prev) =>
         prev.map((ev) => {
-          if (ev.id === pendingEventForPhoto.id || ev.name === pendingEventForPhoto.name) {
+          if (ev.id === pendingEventForPhoto.id) {
             const existingPhotos = ev.photos || [];
             const added = newUrls.map((u) => ({ photoUrl: u }));
             return {
@@ -205,7 +208,8 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
           ) : (
             <div className="space-y-3">
               {events.map((ev, idx) => {
-                const photoCount = (ev.photos ? ev.photos.length : 0) + (ev.photoUrls ? ev.photoUrls.length : 0);
+                // `photos` e `photoUrls` guardam as mesmas fotos (a segunda é do modo sem internet): conta uma vez só
+                const photoCount = ev.photos?.length ?? ev.photoUrls?.length ?? 0;
                 const isCompleted = photoCount > 0;
 
                 return (
@@ -341,6 +345,20 @@ export const FolderEvents: React.FC<FolderEventsProps> = ({ schoolId }) => {
               value={locationAddress}
               onChange={(e) => setLocationAddress(e.target.value)}
               placeholder="Ex.: Praça central, Teatro Municipal"
+              className={inputCls}
+            />
+          </div>
+
+          <div>
+            <label htmlFor="ev-publico" className="block text-xs font-extrabold text-gray-700 mb-1.5">Público estimado (opcional)</label>
+            <input
+              id="ev-publico"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={publicCount}
+              onChange={(e) => setPublicCount(e.target.value.replace(/\D/g, '').slice(0, 7))}
+              placeholder="Quantas pessoas assistiram"
               className={inputCls}
             />
           </div>

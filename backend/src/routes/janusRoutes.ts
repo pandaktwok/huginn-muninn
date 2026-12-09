@@ -1,7 +1,11 @@
-import { Router, Request, Response, NextFunction } from 'express';
+import express, { Router, Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import { pipeline } from 'stream/promises';
 import crypto from 'crypto';
 import { ENV } from '../config/env.js';
-import { ensureProject, isValidSlug, prisma, projectExists, runInProject } from '../prismaClient.js';
+import { ensureProject, isValidSlug, listProjects, prisma, projectExists, removeProject, replaceProjectDb, runInProject, snapshotProject } from '../prismaClient.js';
+import { googleDriveService } from '../services/googleDriveService.js';
+import { triggerSync } from '../services/driveSyncService.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 import { janusLogin, setUserSchools, upsertJanusUser } from '../controllers/authController.js';
 import { createSchool, deleteSchool, getSchools, updateSchool } from '../controllers/schoolController.js';
@@ -48,6 +52,39 @@ router.put('/projects/:slug', async (req, res) => {
   }
 });
 
+/** Lista dos projetos que existem neste app (para o backup completo do Janus). */
+router.get('/projects', (_req, res) => res.json({ projects: listProjects() }));
+
+/**
+ * Restaura o banco de um projeto a partir do backup (corpo binário, SQLite).
+ * Fica antes da checagem de existência porque, depois de zerar, o projeto não existe mais.
+ */
+router.put('/projects/:slug/backup', express.raw({ type: 'application/octet-stream', limit: '2gb' }), async (req, res) => {
+  const { slug } = req.params;
+  if (!isValidSlug(slug)) return res.status(400).json({ error: 'Identificador de projeto inválido' });
+  if (!Buffer.isBuffer(req.body) || req.body.length === 0) return res.status(400).json({ error: 'Backup vazio' });
+  try {
+    await replaceProjectDb(slug, req.body);
+    googleDriveService.reset();
+    return res.json({ ok: true, slug, bytes: req.body.length });
+  } catch (e) {
+    console.error('Erro ao restaurar projeto:', e);
+    return fail(res, e, 400);
+  }
+});
+
+/** Apaga o projeto inteiro. Só o Janus chama, ao zerar tudo antes de restaurar um backup. */
+router.delete('/projects/:slug', async (req, res) => {
+  const { slug } = req.params;
+  if (!isValidSlug(slug)) return res.status(400).json({ error: 'Identificador de projeto inválido' });
+  try {
+    await removeProject(slug);
+    return res.json({ ok: true });
+  } catch (e) {
+    return fail(res, e);
+  }
+});
+
 // Daqui para baixo, tudo acontece dentro do banco do projeto, com poderes de administração.
 router.use('/projects/:slug', (req: AuthRequest, res, next) => {
   if (!projectExists(req.params.slug)) return res.status(404).json({ error: 'Projeto não encontrado' });
@@ -75,6 +112,59 @@ router.get('/projects/:slug/estatisticas', async (req, res) => {
     console.error('Erro nas estatísticas do projeto:', e);
     return fail(res, e);
   }
+});
+
+/** Cópia do banco do projeto, para o backup completo feito no Janus. */
+router.get('/projects/:slug/backup', async (req, res) => {
+  let tmp = '';
+  try {
+    tmp = await snapshotProject(req.params.slug);
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Length', String(fs.statSync(tmp).size));
+    await pipeline(fs.createReadStream(tmp), res);
+  } catch (e) {
+    if (!res.headersSent) return fail(res, e);
+  } finally {
+    if (tmp) fs.rmSync(tmp, { force: true });
+  }
+});
+
+/** Google Drive configurado uma vez no Janus e enviado a cada programa. */
+router.put('/projects/:slug/drive', async (req, res) => {
+  const b = req.body || {};
+  try {
+    await googleDriveService.saveFromJanus({
+      mode: b.mode === 'service_account' ? 'service_account' : 'oauth',
+      clientId: b.clientId,
+      clientSecret: b.clientSecret,
+      refreshToken: b.refreshToken,
+      email: b.email,
+      serviceAccountJson: b.serviceAccountJson,
+      rootFolderId: String(b.rootFolderId || ''),
+      basePath: Array.isArray(b.basePath) ? b.basePath : [],
+    });
+    const test = await googleDriveService.testConnection();
+    if (test.ok) triggerSync();
+    return res.json(test);
+  } catch (e) {
+    return fail(res, e, 400);
+  }
+});
+
+/** Depois de o Drive ser apagado: marca todas as fotos como não enviadas e manda de novo. */
+router.post('/projects/:slug/drive/reenviar', async (_req, res) => {
+  const where = { photoUrl: { startsWith: 'data:' } };
+  const [a, b] = await Promise.all([
+    prisma.rehearsalPhoto.updateMany({ where, data: { googleDriveFileId: null } }),
+    prisma.eventPhoto.updateMany({ where, data: { googleDriveFileId: null } }),
+  ]);
+  triggerSync();
+  return res.json({ ok: true, fotos: a.count + b.count });
+});
+
+router.delete('/projects/:slug/drive', async (_req, res) => {
+  await googleDriveService.disconnect();
+  return res.json({ ok: true });
 });
 
 // Locais (tabela School)

@@ -137,7 +137,8 @@ export async function buildPeriodStats(de?: string, ate?: string) {
         nome: e.name,
         data: e.date.toISOString(),
         local: school.name,
-        publico: audience.get(e.id) ?? null,
+        // o relatório mensal tem a palavra final; sem ele, vale o público informado no cadastro do evento
+        publico: audience.get(e.id) ?? (e as any).publicCount ?? null,
         fotos: e.photos.length,
       });
     }

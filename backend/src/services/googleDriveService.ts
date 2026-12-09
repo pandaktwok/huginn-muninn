@@ -17,7 +17,9 @@ export interface DriveStatus {
   lastTestAt: string | null;
   lastTestOk: boolean | null;
   lastMessage: string | null;
-  source: 'painel' | 'arquivo' | 'nenhum';
+  source: 'painel' | 'arquivo' | 'nenhum' | 'janus';
+  /** Caminho das pastas do programa dentro da raiz (ex.: ["Huginn e Muninn", "Músicos do Futuro"]). */
+  basePath: string[];
 }
 
 const MONTH_NAMES = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -27,7 +29,7 @@ export function monthFolderName(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')} - ${MONTH_NAMES[d.getMonth()]}`;
 }
 
-const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Sem nome';
+export const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '-').trim() || 'Sem nome';
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
 export function dataUrlToBuffer(dataUrl: string): { buffer: Buffer; mimeType: string } | null {
@@ -135,7 +137,10 @@ class GoogleDriveService {
       lastTestAt: await getSetting('drive.lastTestAt'),
       lastTestOk: (await getSetting('drive.lastTestOk')) === '1' ? true : (await getSetting('drive.lastTestOk')) === '0' ? false : null,
       lastMessage: await getSetting('drive.lastMessage'),
-      source: sa || mode === 'oauth' ? 'painel' : fileExists ? 'arquivo' : 'nenhum',
+      source: (await getSetting('drive.managedBy')) === 'janus' ? 'janus' : sa || mode === 'oauth' ? 'painel' : fileExists ? 'arquivo' : 'nenhum',
+      basePath: await (async () => {
+        try { return JSON.parse((await getSetting('drive.basePath')) || '[]'); } catch { return []; }
+      })(),
     };
   }
 
@@ -166,20 +171,37 @@ class GoogleDriveService {
     return id;
   }
 
-  /** Raiz / [Escola] / [AAAA-MM - Mês] / [Ensaios | Eventos | Listas] */
-  public async ensureFolder(schoolName: string, date: Date, kind: 'Ensaios' | 'Eventos' | 'Listas'): Promise<string | null> {
-    const c = await this.client();
-    if (!c) return null;
-    const school = await this.findOrCreateFolder(c.drive, safeName(schoolName), c.rootId || undefined);
-    const month = await this.findOrCreateFolder(c.drive, monthFolderName(date), school);
-    return this.findOrCreateFolder(c.drive, kind, month);
+  /** Pasta do programa: raiz / caminho enviado pelo Janus (ex.: Huginn e Muninn / Nome do programa). */
+  private async programFolder(c: { drive: any; rootId: string }): Promise<string | undefined> {
+    let parent: string | undefined = c.rootId || undefined;
+    const raw = await getSetting('drive.basePath');
+    let parts: string[] = [];
+    try { parts = raw ? (JSON.parse(raw) as unknown[]).map(String).filter(Boolean) : []; } catch { parts = []; }
+    for (const p of parts) parent = await this.findOrCreateFolder(c.drive, safeName(p), parent);
+    return parent;
   }
 
-  /** Pasta de relatórios/cópias mensais na raiz. */
-  public async ensureRootSubfolder(name: string): Promise<string | null> {
+  /**
+   * Fotos: Programa / [AAAA-MM - Mês] / [Colaborador] / [Local] / [Fotos | Eventos].
+   * É a estrutura pedida para todos os programas.
+   */
+  public async ensurePhotoFolder(date: Date, collaborator: string, local: string, kind: 'Fotos' | 'Eventos'): Promise<string | null> {
     const c = await this.client();
     if (!c) return null;
-    return this.findOrCreateFolder(c.drive, name, c.rootId || undefined);
+    const program = await this.programFolder(c);
+    const month = await this.findOrCreateFolder(c.drive, monthFolderName(date), program);
+    const person = await this.findOrCreateFolder(c.drive, safeName(collaborator), month);
+    const place = await this.findOrCreateFolder(c.drive, safeName(local), person);
+    return this.findOrCreateFolder(c.drive, kind, place);
+  }
+
+  /** Relatórios: Programa / Relatórios / [AAAA-MM - Mês]. Separado das fotos. */
+  public async ensureReportFolder(date: Date): Promise<string | null> {
+    const c = await this.client();
+    if (!c) return null;
+    const program = await this.programFolder(c);
+    const reports = await this.findOrCreateFolder(c.drive, 'Relatórios', program);
+    return this.findOrCreateFolder(c.drive, monthFolderName(date), reports);
   }
 
   public async uploadBuffer(buffer: Buffer, fileName: string, mimeType: string, parentFolderId: string): Promise<string> {
@@ -196,6 +218,11 @@ class GoogleDriveService {
 
   /** Atualiza um arquivo existente (usado nas cópias mensais) ou cria se não existir. */
   public async upsertTextFile(name: string, content: string, mimeType: string, parentFolderId: string): Promise<string> {
+    return this.upsertFile(name, Buffer.from(content, 'utf8'), mimeType, parentFolderId);
+  }
+
+  /** Mesmo que upsertTextFile, para qualquer arquivo (ex.: o PDF do relatório gerado de novo). */
+  public async upsertFile(name: string, content: Buffer, mimeType: string, parentFolderId: string): Promise<string> {
     const c = await this.client();
     if (!c) throw new Error('Google Drive não configurado');
     const found = await c.drive.files.list({
@@ -205,7 +232,7 @@ class GoogleDriveService {
       includeItemsFromAllDrives: true,
     });
     const existing = found.data.files?.[0]?.id;
-    const media = { mimeType, body: Readable.from(Buffer.from(content, 'utf8')) };
+    const media = { mimeType, body: Readable.from(content) };
     if (existing) {
       await c.drive.files.update({ fileId: existing, media, supportsAllDrives: true });
       return existing;
@@ -284,8 +311,39 @@ class GoogleDriveService {
     this.reset();
   }
 
+  /**
+   * Configuração enviada pelo Janus: o mesmo Drive serve para todos os programas.
+   * Substitui o que estiver configurado no painel do projeto.
+   */
+  public async saveFromJanus(input: {
+    mode: DriveMode;
+    clientId?: string;
+    clientSecret?: string;
+    refreshToken?: string;
+    email?: string;
+    serviceAccountJson?: string;
+    rootFolderId: string;
+    basePath: string[];
+  }) {
+    if (input.mode === 'oauth') {
+      if (!input.clientId || !input.clientSecret || !input.refreshToken) throw new Error('Faltam dados da conta Google.');
+      await setSetting('drive.mode', 'oauth');
+      await setSetting('drive.oauthClientId', input.clientId.trim());
+      await setSetting('drive.oauthClientSecret', input.clientSecret.trim(), true);
+      await setSetting('drive.oauthRefreshToken', input.refreshToken, true);
+      if (input.email) await setSetting('drive.oauthEmail', input.email);
+      await deleteSettings(['drive.serviceAccountJson']);
+    } else {
+      await this.saveServiceAccount(String(input.serviceAccountJson || ''), input.rootFolderId);
+    }
+    await setSetting('drive.rootFolderId', extractFolderId(input.rootFolderId));
+    await setSetting('drive.basePath', JSON.stringify((input.basePath || []).map(String).slice(0, 5)));
+    await setSetting('drive.managedBy', 'janus');
+    this.reset();
+  }
+
   public async disconnect() {
-    await deleteSettings([
+    await deleteSettings(['drive.basePath', 'drive.managedBy',
       'drive.mode', 'drive.serviceAccountJson', 'drive.oauthClientId', 'drive.oauthClientSecret',
       'drive.oauthRefreshToken', 'drive.oauthEmail', 'drive.lastTestAt', 'drive.lastTestOk', 'drive.lastMessage',
     ]);
@@ -308,7 +366,11 @@ class GoogleDriveService {
       if (root.data.mimeType !== 'application/vnd.google-apps.folder') return record(false, 'O ID informado não é de uma pasta.');
       const id = await this.uploadBuffer(Buffer.from('teste de conexão'), '_teste_conexao.txt', 'text/plain', c.rootId);
       await c.drive.files.delete({ fileId: id, supportsAllDrives: true });
-      return record(true, `Conexão OK. As fotos serão salvas dentro de "${root.data.name}".`);
+      const program = await this.programFolder(c);
+      const where = program && program !== c.rootId
+        ? (await c.drive.files.get({ fileId: program, fields: 'name', supportsAllDrives: true })).data.name
+        : root.data.name;
+      return record(true, `Conexão OK. As fotos serão salvas dentro de "${where}".`);
     } catch (err) {
       return record(false, friendlyError(err));
     }

@@ -46,6 +46,30 @@ export function ensureProject(slug: string): void {
   }
 }
 
+/**
+ * Atualiza a estrutura do banco de cada projeto existente (novas colunas e tabelas), sem apagar dados.
+ * Roda ao iniciar o servidor: assim uma atualização pelo GitHub chega a todos os projetos.
+ * O `db push` sem `--accept-data-loss` recusa qualquer mudança que apagaria dados.
+ */
+export function migrateAllProjects(): { ok: string[]; failed: { slug: string; error: string }[] } {
+  const cli = path.join(process.cwd(), 'node_modules', 'prisma', 'build', 'index.js');
+  const ok: string[] = [];
+  const failed: { slug: string; error: string }[] = [];
+  for (const slug of listProjects()) {
+    try {
+      execFileSync(process.execPath, [cli, 'db', 'push', '--skip-generate'], {
+        cwd: process.cwd(),
+        env: { ...process.env, DATABASE_URL: dbUrl(slug) },
+        stdio: 'pipe',
+      });
+      ok.push(slug);
+    } catch (err: any) {
+      failed.push({ slug, error: String(err?.stderr || err?.message || err).slice(-400) });
+    }
+  }
+  return { ok, failed };
+}
+
 function clientFor(slug: string): PrismaClient {
   let client = clients.get(slug);
   if (!client) {
@@ -82,3 +106,52 @@ export const prisma = new Proxy({} as PrismaClient, {
     return typeof value === 'function' ? value.bind(client) : value;
   },
 });
+
+/**
+ * Cópia consistente do banco de um projeto (para o backup do Janus).
+ * Usa VACUUM INTO, que grava um arquivo novo sem travar quem está usando o banco.
+ */
+export async function snapshotProject(slug: string): Promise<string> {
+  if (!projectExists(slug)) throw new Error('Projeto não encontrado');
+  const tmp = path.join(PROJECTS_DIR, slug, `backup-${Date.now()}.db`);
+  await clientFor(slug).$executeRawUnsafe(`VACUUM INTO '${tmp.replace(/'/g, "''")}'`);
+  return tmp;
+}
+
+/**
+ * Troca o banco de um projeto pelo arquivo recebido (restauração de backup).
+ * Confere se o arquivo é mesmo um SQLite, fecha a conexão aberta e só então substitui.
+ * Depois atualiza a estrutura, caso o backup seja de uma versão mais antiga.
+ */
+export async function replaceProjectDb(slug: string, data: Buffer): Promise<void> {
+  if (!isValidSlug(slug)) throw new Error('Identificador de projeto inválido');
+  if (data.subarray(0, 16).toString('latin1') !== 'SQLite format 3\u0000') throw new Error('O arquivo não é um banco de dados válido.');
+  const dir = path.join(PROJECTS_DIR, slug);
+  fs.mkdirSync(dir, { recursive: true });
+  const tmp = path.join(dir, `restore-${Date.now()}.db`);
+  fs.writeFileSync(tmp, data);
+  const open = clients.get(slug);
+  if (open) {
+    await open.$disconnect().catch(() => undefined);
+    clients.delete(slug);
+  }
+  for (const extra of ['-journal', '-wal', '-shm']) fs.rmSync(dbFile(slug) + extra, { force: true });
+  fs.renameSync(tmp, dbFile(slug));
+  const cli = path.join(process.cwd(), 'node_modules', 'prisma', 'build', 'index.js');
+  execFileSync(process.execPath, [cli, 'db', 'push', '--skip-generate'], {
+    cwd: process.cwd(),
+    env: { ...process.env, DATABASE_URL: dbUrl(slug) },
+    stdio: 'pipe',
+  });
+}
+
+/** Apaga o projeto inteiro (banco e arquivos). Usado só pelo Janus, ao zerar antes de restaurar. */
+export async function removeProject(slug: string): Promise<void> {
+  if (!isValidSlug(slug)) throw new Error('Identificador de projeto inválido');
+  const open = clients.get(slug);
+  if (open) {
+    await open.$disconnect().catch(() => undefined);
+    clients.delete(slug);
+  }
+  fs.rmSync(path.join(PROJECTS_DIR, slug), { recursive: true, force: true });
+}

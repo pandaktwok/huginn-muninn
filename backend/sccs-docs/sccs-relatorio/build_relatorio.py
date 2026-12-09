@@ -1,7 +1,7 @@
 """Gera um relatório SCCS a partir de um JSON (ver exemplo/emeb.json).
 Uso: python build_relatorio.py spec.json saida.pdf
 Fotos: caminhos relativos à pasta do JSON. A ordem das logos vem do JSON e deve ser confirmada com o usuário."""
-import sys, json, pathlib
+import sys, json, pathlib, html
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "sccs-base" / "lib"))
 from sccs_layout import *
 
@@ -10,9 +10,20 @@ def build(spec_path, out_pdf):
     spec_path = pathlib.Path(spec_path).resolve()
     S = json.loads(spec_path.read_text(encoding="utf-8"))
     base = spec_path.parent
-    d = Doc(S["logos"], watermark=S.get("marca_dagua", "centro") if S.get("marca_dagua", "centro") != "nenhuma" else False)
+    # Logos podem ser ids do registro ou {"arquivo": ...}; caminhos relativos são da pasta do JSON.
+    def _abs(x):
+        if isinstance(x, dict) and not pathlib.Path(x["arquivo"]).is_absolute():
+            return {**x, "arquivo": str(base / x["arquivo"])}
+        return x
+    logos = {k: ([_abs(i) for i in v] if isinstance(v, list) else _abs(v) if isinstance(v, dict) else v)
+             for k, v in S["logos"].items()}
+    rodape = S.get("rodape")
+    rodape_html = "<br>".join(html.escape(str(l), quote=False) for l in rodape) if isinstance(rodape, list) and rodape else RODAPE
+    d = Doc(logos, rodape=rodape_html, cor=S.get("cor"),
+            watermark=S.get("marca_dagua", "centro") if S.get("marca_dagua", "centro") != "nenhuma" else False)
     c = S["capa"]
-    d.add(d.capa(c["kicker"], c["titulo"], c["subtitulo"], c.get("esquerda", []), c.get("direita", [])))
+    d.add(d.capa(c["kicker"], c["titulo"], c["subtitulo"], c.get("esquerda", []), c.get("direita", []),
+                 destaque=c.get("destaque", ""), projeto=c.get("projeto", "")))
     fotos_n = 0
     for p in S["paginas"]:
         t = p["tipo"]

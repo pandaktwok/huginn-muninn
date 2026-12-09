@@ -20,10 +20,10 @@ export async function generateSnapshot(monthYear: string) {
 
   let driveFileId: string | null = null;
   try {
-    const folder = await googleDriveService.ensureRootSubfolder('_Relatorios_Mensais');
+    const folder = await googleDriveService.ensureReportFolder(monthRange(monthYear).start);
     if (folder) {
-      await googleDriveService.upsertTextFile(`${monthYear}.json`, payload, 'application/json', folder);
-      driveFileId = await googleDriveService.upsertTextFile(`${monthYear}.md`, markdown, 'text/markdown', folder);
+      await googleDriveService.upsertTextFile(`Resumo ${monthYear}.json`, payload, 'application/json', folder);
+      driveFileId = await googleDriveService.upsertTextFile(`Resumo ${monthYear}.md`, markdown, 'text/markdown', folder);
     }
   } catch (err) {
     console.error('Snapshot: não foi possível enviar ao Drive:', (err as Error).message);

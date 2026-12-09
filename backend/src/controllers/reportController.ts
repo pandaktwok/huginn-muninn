@@ -1,3 +1,4 @@
+import { getProjectConfig } from '../services/projectConfig.js';
 import { Response } from 'express';
 import { prisma } from '../prismaClient.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
@@ -91,12 +92,18 @@ export const saveMonthlyReport = async (req: AuthRequest, res: Response) => {
   } = req.body;
 
   const teacherId = req.user?.id;
+  // "Finalizar relatório" envia o relatório (status SUBMITTED). Rascunho salvo a cada passo não mexe no status.
+  const finalize = req.body?.finalize === true || !!pdfUrl;
 
   if (!schoolId || !monthYear || !teacherId) {
     return res.status(400).json({ error: 'schoolId, monthYear e colaborador são obrigatórios' });
   }
 
   try {
+    // Nome do projeto e edital vêm do Janus (antes eram textos fixos de exemplo).
+    const config = await getProjectConfig();
+    const title = config.name || projectTitle || '';
+    const agreement = config.edital || fundingAgreementNo || '';
     const finalDifficultiesText = hasDifficulties
       ? difficultiesDetails
       : STANDARD_NO_DIFFICULTIES_TEXT;
@@ -110,10 +117,10 @@ export const saveMonthlyReport = async (req: AuthRequest, res: Response) => {
         },
       },
       update: {
-        projectTitle: projectTitle || 'Projeto Cultural',
-        grantorName: grantorName || 'Órgão Concedente',
-        fundingAgreementNo: fundingAgreementNo || '001/2026',
-        responsibleName: responsibleName || 'Coordenação Geral',
+        projectTitle: title,
+        grantorName: grantorName || '',
+        fundingAgreementNo: agreement,
+        responsibleName: responsibleName || '',
         activitiesFocus: activitiesFocus || undefined,
         eventPublicCounts: typeof eventPublicCounts === 'object' ? JSON.stringify(eventPublicCounts) : (eventPublicCounts || undefined),
         impactIndicators: impactIndicators || undefined,
@@ -132,17 +139,17 @@ export const saveMonthlyReport = async (req: AuthRequest, res: Response) => {
         locationCityDate: locationCityDate || undefined,
         customAnswers: customAnswers && typeof customAnswers === 'object' ? JSON.stringify(customAnswers) : undefined,
         pdfUrl: pdfUrl || undefined,
-        status: pdfUrl ? 'SUBMITTED' : 'DRAFT',
+        ...(finalize ? { status: 'SUBMITTED' } : {}),
       },
       create: {
         id: id || undefined,
         schoolId,
         teacherId,
         monthYear,
-        projectTitle: projectTitle || 'Projeto Cultural',
-        grantorName: grantorName || 'Órgão Concedente',
-        fundingAgreementNo: fundingAgreementNo || '001/2026',
-        responsibleName: responsibleName || 'Coordenação Geral',
+        projectTitle: title,
+        grantorName: grantorName || '',
+        fundingAgreementNo: agreement,
+        responsibleName: responsibleName || '',
         activitiesFocus: activitiesFocus || null,
         eventPublicCounts: typeof eventPublicCounts === 'object' ? JSON.stringify(eventPublicCounts) : (eventPublicCounts || null),
         impactIndicators: impactIndicators || null,
@@ -162,7 +169,7 @@ export const saveMonthlyReport = async (req: AuthRequest, res: Response) => {
         customAnswers: customAnswers && typeof customAnswers === 'object' ? JSON.stringify(customAnswers) : null,
         pdfUrl: pdfUrl || null,
         googleDriveFileId: null,
-        status: pdfUrl ? 'SUBMITTED' : 'DRAFT',
+        status: finalize ? 'SUBMITTED' : 'DRAFT',
       },
     });
 
