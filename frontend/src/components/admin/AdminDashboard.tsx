@@ -8,7 +8,7 @@ import { MaterialIcon, type MaterialIconName } from '../common/MaterialIcon';
 import { Watermark } from '../common/Watermark';
 import { brandAsset } from '../../lib/brand';
 import { BentoCard } from '../bento/BentoCard';
-import { api } from '../../lib/api';
+import { api, JANUS_URL } from '../../lib/api';
 import { InteractiveCalendar, EventItem } from '../common/InteractiveCalendar';
 import { Button, ButtonGroup } from '../common/ButtonGroup';
 import { Widget3 } from '../watermelon-ui/widget-3';
@@ -917,7 +917,7 @@ export const AdminDashboard: React.FC<{ project: { name: string; logo?: string }
                     <div>
                       <h4 className="font-extrabold text-base text-gray-900">{school.name}</h4>
                       <p className="text-xs text-gray-500 font-medium">
-                        {school.directorName ? `Diretora: ${school.directorName}` : school.boardName || 'Diretoria Regional'} • {school.address || 'Sem endereço'}
+                        {[school.directorName ? `Diretora: ${school.directorName}` : school.boardName, school.address || 'Sem endereço'].filter(Boolean).join(' • ')}
                       </p>
                     </div>
                   </div>
@@ -975,13 +975,10 @@ export const AdminDashboard: React.FC<{ project: { name: string; logo?: string }
         <div className="space-y-6">
           <div className="flex justify-between items-center">
             <h3 className="text-xl font-extrabold text-gray-900">Gestão de Colaboradores</h3>
-            <button
-              type="button"
-              onClick={() => setShowAddTeacher(true)}
-              className="bento-pill-btn px-5 py-2.5 text-xs flex items-center gap-2"
-            >
-              <Plus size={16} /> Cadastrar Colaborador
-            </button>
+            {/* colaboradores e senhas são feitos no Janus, que é quem faz o login */}
+            <a href={JANUS_URL} className="text-xs font-bold text-gray-500 hover:text-gray-800 underline underline-offset-2">
+              Cadastrar e trocar senha no Janus
+            </a>
           </div>
 
           {teachers.filter((t) => t.role === 'TEACHER').length === 0 && (
@@ -1126,7 +1123,7 @@ export const AdminDashboard: React.FC<{ project: { name: string; logo?: string }
                       </div>
                       <div>
                         <h4 className="font-extrabold text-base text-gray-900">{school.name}</h4>
-                        <p className="text-xs text-gray-500">{school.boardName || 'Diretoria Regional'}</p>
+                        <p className="text-xs text-gray-500">{school.boardName || school.address || ''}</p>
                       </div>
                     </div>
 

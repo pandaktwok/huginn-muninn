@@ -217,7 +217,10 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
         setStudents((prev) => [...prev, newObj]);
         setAttendance((prev) => ({ ...prev, [newObj.id]: true }));
       }
+      // o próximo cadastro começa limpo (idade e gênero não herdam do anterior)
       setNewStudentName('');
+      setNewStudentAge(10);
+      setNewStudentGender('M');
       setShowAddStudent(false);
     } catch (err) {
       console.error('Error adding student:', err);
