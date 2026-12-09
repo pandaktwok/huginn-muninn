@@ -187,11 +187,11 @@ router.get('/projects/:slug/colaboradores', async (_req, res) => {
 
 /** Recebe a lista completa de colaboradores do projeto: cria quem falta e desativa quem saiu. */
 router.put('/projects/:slug/colaboradores', async (req, res) => {
-  const members: { doc: string; name: string; phone?: string }[] = Array.isArray(req.body?.members) ? req.body.members : [];
+  const members: { doc: string; name: string; phone?: string; email?: string }[] = Array.isArray(req.body?.members) ? req.body.members : [];
   try {
     const docs: string[] = [];
     for (const m of members) {
-      const u = await upsertJanusUser({ doc: m.doc, name: m.name, role: 'TEACHER', phone: m.phone });
+      const u = await upsertJanusUser({ doc: m.doc, name: m.name, role: 'TEACHER', phone: m.phone, email: m.email });
       docs.push(u.cpf!);
     }
     // Quem saiu não é apagado, para o histórico de atendimentos continuar valendo.

@@ -3,8 +3,9 @@ import { Response } from 'express';
 import { prisma } from '../prismaClient.js';
 import { AuthRequest } from '../middleware/authMiddleware.js';
 
+// Igual ao texto do app (ReportWizard): se for diferente, o app o trata como dificuldade escrita à mão.
 const STANDARD_NO_DIFFICULTIES_TEXT =
-  'Durante as atividades desenvolvidas no mês de referência, não foram observadas ocorrências ou empecilhos de ordem pedagógica ou estrutural.';
+  'Não foram observadas dificuldades ou empecilhos de ordem técnica, pedagógica ou operacional no decorrer das atividades do mês.';
 
 export const getOrCreateMonthlyReport = async (req: AuthRequest, res: Response) => {
   const { schoolId, monthYear } = req.query; // e.g. schoolId, monthYear="08_2026"

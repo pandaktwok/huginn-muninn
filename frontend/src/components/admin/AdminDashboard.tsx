@@ -1579,7 +1579,7 @@ export const AdminDashboard: React.FC<{ project: { name: string; logo?: string }
                         <div className="text-xs space-y-0.5">
                           <p className="font-bold text-gray-900">{t.name}</p>
                           <p className="text-gray-600">CPF: <strong>{t.cpf || 'Não informado'}</strong></p>
-                          <p className="text-gray-600">Tel/WhatsApp: {t.phone || t.email}</p>
+                          <p className="text-gray-600">Tel/WhatsApp: {t.phone || (t.email && !t.email.endsWith('@janus.local') ? t.email : 'não informado')}</p>
                         </div>
                       </div>
                     ))

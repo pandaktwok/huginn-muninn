@@ -190,6 +190,7 @@ async function buildBrand(config: ProjectConfig, contacts: ReportContacts, dir: 
     },
     sections: config.questions,
     area: config.area,
+    chamada: config.modules?.chamada !== false,
   };
 }
 
