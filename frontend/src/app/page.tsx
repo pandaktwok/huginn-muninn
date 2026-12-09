@@ -25,6 +25,7 @@ interface SchoolItem {
   id: string;
   name: string;
   boardName?: string;
+  address?: string;
   themeColor: string;
   initialAvatar: string;
   _count?: { students: number };
@@ -354,7 +355,7 @@ export default function HomePage() {
                     <BentoCard
                       key={school.id}
                       title={school.name}
-                      subtitle={school.boardName || 'Diretoria Regional'}
+                      subtitle={school.boardName || school.address || ''}
                       badge={
                         isCompleted
                           ? '🟩 Visita Concluída'

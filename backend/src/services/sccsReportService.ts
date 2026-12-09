@@ -6,6 +6,17 @@ import { ENV } from '../config/env.js';
 import { buildSccsSpec, SccsBrand, SccsReportPayload } from './sccsSpec.js';
 import type { ProjectConfig } from './projectConfig.js';
 
+/** Telefone brasileiro com máscara: (48) 99654-5728, (48) 3433-1234. Outro formato fica como veio. */
+export function formatPhone(raw?: string | null): string {
+  const text = String(raw || '').trim();
+  let d = text.replace(/\D/g, '');
+  if (d.length > 11 && d.startsWith('55')) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return text;
+}
+
+
 /**
  * Gera o relatório mensal no padrão da skill `sccs-relatorio` (pasta backend/sccs-docs),
  * chamando o gerador Python (Playwright/Chromium) com o JSON montado a partir dos dados do app.
@@ -166,7 +177,7 @@ async function buildBrand(config: ProjectConfig, contacts: ReportContacts, dir: 
         inst.cnpj && `CNPJ ${inst.cnpj}`,
         inst.address,
         onlyFilled([inst.email && `E-mail: ${inst.email}`, inst.social]).join(' | '),
-        inst.phone && `Telefone: ${inst.phone}`,
+        inst.phone && `Telefone: ${formatPhone(inst.phone)}`,
       ])
     : [];
   return {
@@ -183,10 +194,10 @@ async function buildBrand(config: ProjectConfig, contacts: ReportContacts, dir: 
     edital: config.edital,
     representante: inst.legal,
     contatoInstituicao: onlyFilled([inst.site, inst.email, inst.social]),
-    contatoColaborador: onlyFilled([contacts.colaborador.phone && `WhatsApp: ${contacts.colaborador.phone}`, realEmail(contacts.colaborador.email)]),
+    contatoColaborador: onlyFilled([contacts.colaborador.phone && `WhatsApp: ${formatPhone(contacts.colaborador.phone)}`, realEmail(contacts.colaborador.email)]),
     responsavel: {
       nome: String(contacts.local.name || '').trim(),
-      contato: onlyFilled([contacts.local.phone && `Telefone: ${contacts.local.phone}`, realEmail(contacts.local.email)]),
+      contato: onlyFilled([contacts.local.phone && `Telefone: ${formatPhone(contacts.local.phone)}`, realEmail(contacts.local.email)]),
     },
     sections: config.questions,
     area: config.area,
