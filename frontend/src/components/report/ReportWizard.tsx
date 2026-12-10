@@ -493,7 +493,7 @@ export const ReportWizard: React.FC<ReportWizardProps> = (p) => {
               <Title
                 kicker={kicker('publico')}
                 title={customTitle(cfg, 'publico') ?? 'Público atendido'}
-                hint={musica ? 'Os ensaios já vêm da chamada. Informe só o público dos eventos.' : 'Os encontros já vêm da chamada. Informe só o público dos eventos.'}
+                hint={!cfg.modules.chamada ? 'Informe o público dos eventos do mês.' : musica ? 'Os ensaios já vêm da chamada. Informe só o público dos eventos.' : cfg.modules.eventos ? 'Os encontros já vêm da chamada. Informe só o público dos eventos.' : 'Os encontros e as presenças já vêm da chamada.'}
               />
               <div className="grid grid-cols-3 gap-2 mb-4">
                 {[

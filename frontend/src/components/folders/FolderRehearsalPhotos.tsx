@@ -99,7 +99,7 @@ export const FolderRehearsalPhotos: React.FC<FolderRehearsalPhotosProps> = ({ sc
         <div>
           <h4 className="text-sm font-extrabold text-orange-950">Foto do {enc} obrigatória</h4>
           <p className="text-xs text-orange-800 font-medium mt-0.5">
-            Tire pelo menos 1 foto agora, durante o ensaio. A data e a hora são registradas automaticamente.
+            Tire pelo menos 1 foto agora, durante o {enc}. A data e a hora são registradas automaticamente.
           </p>
         </div>
       </div>

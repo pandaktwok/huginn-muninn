@@ -33,6 +33,10 @@ interface FolderMonthlyReportProps {
 const STANDARD_NO_DIFFICULTIES_TEXT =
   'Não foram observadas dificuldades ou empecilhos de ordem técnica, pedagógica ou operacional no decorrer das atividades do mês.';
 
+// Texto-padrão antigo do servidor: relatórios criados antes da correção ainda o trazem.
+const OLD_SERVER_NO_DIFFICULTIES_TEXT =
+  'Durante as atividades desenvolvidas no mês de referência, não foram observadas ocorrências ou empecilhos de ordem pedagógica ou estrutural.';
+
 const STANDARD_SOLUTIONS_NO_NEED_TEXT =
   'Tendo em vista que não foram observadas dificuldades ou empecilhos no período, não houve necessidade de aplicação de medidas corretivas.';
 
@@ -184,7 +188,7 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           }
 
           setHasDifficulties(!!r.hasDifficulties);
-          if (r.difficultiesDetails) setDifficultiesDetails(r.difficultiesDetails);
+          if (r.difficultiesDetails) setDifficultiesDetails(r.difficultiesDetails === OLD_SERVER_NO_DIFFICULTIES_TEXT ? STANDARD_NO_DIFFICULTIES_TEXT : r.difficultiesDetails);
           setReportStatus(r.status || 'DRAFT');
 
           if (r.teacher) setTeacherData(r.teacher);
@@ -804,7 +808,12 @@ export const FolderMonthlyReport: React.FC<FolderMonthlyReportProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2 border-t border-indigo-200/60">
             <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">
               <span className="text-[10px] font-bold text-gray-500 block uppercase">Encontros no mês</span>
-              <span className="text-lg font-black text-gray-900">{summary.perSession.length}</span>
+              <span className="text-lg font-black text-gray-900">
+                {/* Sem chamada, cada dia com foto de encontro conta como um encontro. */}
+                {config.modules.chamada
+                  ? summary.perSession.length
+                  : new Set(rehearsalPhotos.map((p) => String(p.date || p.originalTimestamp || '').slice(0, 10))).size}
+              </span>
             </div>
             {config.modules.eventos && (
               <div className="p-3 bg-white/80 rounded-xl border border-indigo-200 text-center">

@@ -70,6 +70,10 @@ const Stepper: React.FC<{ value: number; onChange: (v: number) => void; min?: nu
 
 export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, onComplete, isReadOnly = false }) => {
   const musica = useProjectConfig().area === 'musica';
+  // Palavras da turma: banda (alunos, menino/menina) ou outras atividades (participantes, masculino/feminino).
+  const W = musica
+    ? { pessoas: 'Alunos', nova: 'Novo aluno', nome: 'Nome do aluno', m: 'Menino', f: 'Menina' }
+    : { pessoas: 'Participantes', nova: 'Novo participante', nome: 'Nome do participante', m: 'Masculino', f: 'Feminino' };
   const [submodule, setSubmodule] = useState<'MANUAL' | 'EXTERNAL'>('MANUAL');
   const [category, setCategory] = useState<Category>('Ensaio');
   const [students, setStudents] = useState<Student[]>([]);
@@ -213,7 +217,10 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
         setStudents((prev) => [...prev, newObj]);
         setAttendance((prev) => ({ ...prev, [newObj.id]: true }));
       }
+      // o próximo cadastro começa limpo (idade e gênero não herdam do anterior)
       setNewStudentName('');
+      setNewStudentAge(10);
+      setNewStudentGender('M');
       setShowAddStudent(false);
     } catch (err) {
       console.error('Error adding student:', err);
@@ -369,7 +376,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
           <div className="space-y-3">
             <div className="flex items-end justify-between gap-2">
               <div className="min-w-0">
-                <h4 className="font-extrabold text-base text-gray-900">Alunos ({activeStudents.length})</h4>
+                <h4 className="font-extrabold text-base text-gray-900">{W.pessoas} ({activeStudents.length})</h4>
                 <p className="text-xs text-gray-500 font-medium">Toque no aluno para ver o histórico</p>
               </div>
               <button
@@ -377,7 +384,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
                 onClick={() => setShowAddStudent(true)}
                 className="min-h-[44px] flex items-center gap-1.5 text-sm font-extrabold bg-accentMint/10 text-accentMint px-4 rounded-full active:bg-accentMint/25 shrink-0"
               >
-                <UserPlus size={17} /> Novo aluno
+                <UserPlus size={17} /> {W.nova}
               </button>
             </div>
 
@@ -413,7 +420,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
                         <span className="min-w-0">
                           <span className="block font-bold text-gray-900 leading-tight truncate">{student.name}</span>
                           <span className="block text-xs text-gray-500 font-medium">
-                            {student.age} anos · {student.gender === 'M' ? 'Menino' : 'Menina'} · {student.presenceRate ?? 100}%
+                            {student.age} anos · {student.gender === 'M' ? W.m : W.f} · {student.presenceRate ?? 100}%
                           </span>
                           {hasAlert && (
                             <span
@@ -609,7 +616,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
         title={selectedStudentHistory?.student?.name || 'Aluno'}
         subtitle={
           selectedStudentHistory?.student
-            ? `${selectedStudentHistory.student.age} anos · ${selectedStudentHistory.student.gender === 'M' ? 'Menino' : 'Menina'}`
+            ? `${selectedStudentHistory.student.age} anos · ${selectedStudentHistory.student.gender === 'M' ? W.m : W.f}`
             : undefined
         }
         footer={
@@ -712,7 +719,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
       <BottomSheet
         open={showAddStudent}
         onClose={() => setShowAddStudent(false)}
-        title="Novo aluno"
+        title={W.nova}
         footer={
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -745,7 +752,7 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
               autoComplete="off"
               value={newStudentName}
               onChange={(e) => setNewStudentName(e.target.value)}
-              placeholder="Nome do aluno"
+              placeholder={W.nome}
               className="w-full h-14 px-4 rounded-2xl border-2 text-base font-medium focus:border-accentMint focus:outline-none"
             />
           </div>
@@ -755,8 +762,8 @@ export const FolderAttendance: React.FC<FolderAttendanceProps> = ({ schoolId, on
             <div className="grid grid-cols-2 gap-3">
               {(
                 [
-                  ['M', 'Menino', 'bg-blue-600'],
-                  ['F', 'Menina', 'bg-pink-600'],
+                  ['M', W.m, 'bg-blue-600'],
+                  ['F', W.f, 'bg-pink-600'],
                 ] as const
               ).map(([key, label, color]) => (
                 <button

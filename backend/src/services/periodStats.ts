@@ -1,4 +1,5 @@
 import { prisma } from '../prismaClient.js';
+import { getProjectConfig } from './projectConfig.js';
 
 /**
  * Estatísticas de um projeto em um período qualquer, para a visão geral e o relatório da
@@ -43,6 +44,13 @@ export async function buildPeriodStats(de?: string, ate?: string) {
   const { start, end } = parsePeriod(de, ate);
   const inPeriod = (d: Date) => (!start || d >= start) && (!end || d < end);
   const date = start || end ? { ...(start ? { gte: start } : {}), ...(end ? { lt: end } : {}) } : undefined;
+
+  // fora da música, o encontro regular se chama "Encontro", não "Ensaio"
+  const area = (await getProjectConfig().catch(() => null))?.area ?? 'geral';
+  const categoryName = (c: string | null | undefined) => {
+    const name = c || 'Ensaio';
+    return name === 'Ensaio' && area !== 'musica' ? 'Encontro' : name;
+  };
 
   const [schools, collaborators, reports] = await Promise.all([
     prisma.school.findMany({
@@ -107,7 +115,8 @@ export async function buildPeriodStats(de?: string, ate?: string) {
       if (left && inPeriod(left)) dropouts++;
     }
     for (const session of school.attendanceSessions) {
-      categories[session.category] = (categories[session.category] || 0) + 1;
+      const cat = categoryName(session.category);
+      categories[cat] = (categories[cat] || 0) + 1;
       const m = month(session.date);
       m.chamadas++;
       let p = 0;

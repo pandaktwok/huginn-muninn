@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Watermark } from '../common/Watermark';
 import { createPortal } from 'react-dom';
-import { Bell, Check, Copy, KeyRound, Loader2, Pencil, Plus, Trash2, X, UserX, UserCheck } from 'lucide-react';
+import { Bell, Check, Copy, Loader2, Pencil, Plus, Trash2, X, UserX, UserCheck } from 'lucide-react';
 import { api } from '../../lib/api';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
@@ -130,9 +130,7 @@ export const TeacherActions: React.FC<{
         <button type="button" onClick={() => setEditing(true)} className={`${btn} bg-gray-100 text-gray-700 hover:bg-gray-200`} title="Editar cadastro" aria-label="Editar cadastro">
           <Pencil size={16} />
         </button>
-        <button type="button" onClick={() => setConfirmReset(true)} className={`${btn} bg-amber-50 text-amber-700 hover:bg-amber-100`} title="Redefinir senha e ver dados de login" aria-label="Redefinir senha">
-          <KeyRound size={16} />
-        </button>
+        {/* a senha é trocada no Janus, que é quem faz o login */}
         <button type="button" onClick={openDelete} className={`${btn} bg-rose-50 text-rose-600 hover:bg-rose-100`} title="Excluir cadastro" aria-label="Excluir cadastro">
           <Trash2 size={16} />
         </button>

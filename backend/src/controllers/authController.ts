@@ -29,18 +29,26 @@ const digits = (doc: string) => String(doc || '').replace(/\D/g, '');
  * No cadastro, quem é colaborador fica como TEACHER para aparecer nas listas de colaboradores,
  * mesmo que também entre como administrador.
  */
-export async function upsertJanusUser(input: { doc: string; name: string; role: 'ADMIN' | 'TEACHER'; phone?: string }) {
+export async function upsertJanusUser(input: { doc: string; name: string; role: 'ADMIN' | 'TEACHER'; phone?: string; email?: string }) {
   const cpf = digits(input.doc);
   const name = input.name.trim();
   if (cpf.length !== 11 && cpf.length !== 14) throw new Error('CPF/CNPJ inválido');
   if (!name) throw new Error('Nome obrigatório');
 
   const existing = await prisma.user.findUnique({ where: { cpf } });
+  // E-mail do cadastro do Janus (sai na capa do relatório). A coluna é única: se outra pessoa já usa
+  // esse e-mail, fica o endereço interno.
+  const wanted = String(input.email || '').trim().toLowerCase();
+  let email = `${cpf}@janus.local`;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(wanted)) {
+    const other = await prisma.user.findFirst({ where: { email: wanted, NOT: { cpf } } });
+    if (!other) email = wanted;
+  }
   if (existing) {
     const role = input.role === 'TEACHER' ? 'TEACHER' : existing.role;
     return prisma.user.update({
       where: { id: existing.id },
-      data: { name, initialAvatar: getInitials(name), role, isActive: true, phone: input.phone || existing.phone },
+      data: { name, initialAvatar: getInitials(name), role, isActive: true, phone: input.phone || existing.phone, email },
     });
   }
   return prisma.user.create({
@@ -48,7 +56,7 @@ export async function upsertJanusUser(input: { doc: string; name: string; role: 
       name,
       cpf,
       phone: input.phone || null,
-      email: `${cpf}@janus.local`, // o cadastro de e-mail não é usado; a coluna é obrigatória e única
+      email,
       password: await bcrypt.hash(crypto.randomBytes(24).toString('hex'), 10), // ninguém entra por senha
       role: input.role,
       mustChangePassword: false,
@@ -80,7 +88,7 @@ export const janusLogin = async (req: Request, res: Response) => {
     // porta de colaborador para conferir o app continua como administrador no cadastro.
     const stored: 'ADMIN' | 'TEACHER' = role === 'TEACHER' && pass.member !== false ? 'TEACHER' : 'ADMIN';
     const user = await runInProject(pass.project, () =>
-      upsertJanusUser({ doc: pass.doc, name: pass.name, role: stored, phone: pass.phone }),
+      upsertJanusUser({ doc: pass.doc, name: pass.name, role: stored, phone: pass.phone, email: pass.email }),
     );
     const info = await runInProject(pass.project, () => getProjectInfo());
     const token = jwt.sign({ id: user.id, role, project: pass.project }, ENV.JWT_SECRET, { expiresIn: '7d' });

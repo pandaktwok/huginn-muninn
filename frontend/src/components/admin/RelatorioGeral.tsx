@@ -21,12 +21,27 @@ const shiftMonth = (ym: string, d: number) => {
 };
 const monthTitle = (ym: string) => `${MONTHS[Number(ym.split('-')[1]) - 1]} de ${ym.split('-')[0]}`;
 
-async function downloadFile(url: string, filename: string) {
+/** Nome do arquivo enviado pelo servidor (o mesmo do Drive); sem ele, vale o nome de reserva. */
+function serverFileName(header: unknown): string | null {
+  const h = String(header || '');
+  const utf = h.match(/filename\*=UTF-8''([^;]+)/i);
+  if (utf) {
+    try {
+      return decodeURIComponent(utf[1].trim());
+    } catch {
+      /* nome malformado: usa o simples */
+    }
+  }
+  const plain = h.match(/filename="?([^";]+)"?/i);
+  return plain ? plain[1].trim() : null;
+}
+
+async function downloadFile(url: string, fallbackName: string) {
   const res = await api.get(url, { responseType: 'blob' });
   const href = URL.createObjectURL(res.data);
   const a = document.createElement('a');
   a.href = href;
-  a.download = filename;
+  a.download = serverFileName(res.headers?.['content-disposition']) || fallbackName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(href), 2000);
 }

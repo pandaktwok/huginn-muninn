@@ -77,6 +77,8 @@ export interface SccsBrand {
   /** Perguntas do relatório, na ordem, como o Janus configurou. */
   sections: { id: string; title: string; enabled: boolean; standard: boolean }[];
   area: 'musica' | 'geral';
+  /** Módulo de chamada ligado no Janus. Desligado: o relatório não mostra quadros de presença. */
+  chamada?: boolean;
 }
 
 const NO_DIFFICULTIES =
@@ -124,6 +126,7 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
   const school = p.schoolName;
   const paginas: any[] = [];
   const area = brand?.area ?? 'musica';
+  const comChamada = brand?.chamada !== false;
   const w = terms(area);
   // Numeração das seções: só as perguntas ligadas no Janus entram, na ordem configurada.
   const sections = (brand?.sections ?? LEGACY_SECTIONS).filter((x) => x.enabled);
@@ -141,8 +144,12 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
   }
   if (sec('publico')) {
     firstBlocks.push({ secao: { n: numbers.get('publico'), titulo: sec('publico')!.title } });
+    const publicoEventos = p.events.reduce((t, e) => t + (Number(e.publicCount) || 0), 0);
     firstBlocks.push({
-      cards: [
+      cards: !comChamada ? [
+        [String(p.events.length), p.events.length === 1 ? 'evento no mês' : 'eventos no mês', false],
+        [String(publicoEventos), 'pessoas de público nos eventos', false],
+      ] : [
         [String(s.totalStudents), `${w.pessoas} atendidos no mês`, false],
         [String(s.totalPresences), 'presenças registradas', false],
         [String(s.totalAbsences), 'faltas registradas', s.totalAbsences > 0],
@@ -167,7 +174,7 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
   encChunks.forEach((group, gi) => {
     const blocos: any[] = [];
     if (group.length === 0) {
-      blocos.push({ destaque: 'Nenhuma chamada registrada neste mês.' });
+      if (comChamada) blocos.push({ destaque: 'Nenhuma chamada registrada neste mês.' });
     } else {
       blocos.push({
         tabela: {
@@ -193,7 +200,7 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
         });
       }
       const ages = p.students.map((st) => st.age);
-      blocos.push({
+      if (comChamada || p.students.length > 0) blocos.push({
         tabela: {
           titulo: `${w.Pessoas} por faixa etária`,
           linhas:
@@ -211,7 +218,7 @@ export function buildSccsSpec(p: SccsReportPayload, photoFiles: (string | null)[
         },
       });
     }
-    paginas.push({ tipo: 'resumo', blocos });
+    if (blocos.length) paginas.push({ tipo: 'resumo', blocos });
   });
 
   // ---------- Nominata ----------
